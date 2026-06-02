@@ -49,11 +49,12 @@ Check project root for indicators:
 
 Decision rules:
 
-- IAR only -> use **IAR project**
-- CubeIDE only -> use **STM32CubeIDE+GCC project**
-- Both or neither -> ask the user explicitly; do not assume a default toolchain
+- IAR only -> use **IAR project**, marker value `IAR`
+- CubeIDE only -> use **STM32CubeIDE+GCC project**, marker value `STM32CubeIDE`
+- Both -> ask the user which one is the active build; marker value `mixed` only if both stay alive in parallel
+- Neither -> ask the user explicitly; do not assume a default toolchain
 
-Record the selected toolchain for `.gitignore` and version macro paths.
+Record the selected toolchain for `.gitignore`, version macro paths, and the `MCU-BOOTSTRAP:TOOLCHAIN` marker written in Step 5.
 
 ### Step 3 - Detect SVN Working Copy
 
@@ -84,6 +85,7 @@ Use exactly one managed block:
 <!-- MCU-BOOTSTRAP:STARTED {{TODAY_YYYY-MM-DD}} 项目代号: {{PROJECT_CODE}} -->
 <!-- MCU-BOOTSTRAP:MODE {{COLLABORATION_MODE}} -->
 <!-- MCU-BOOTSTRAP:SERIES {{MCU_SERIES}} -->
+<!-- MCU-BOOTSTRAP:TOOLCHAIN {{TOOLCHAIN}} -->
 
 ---
 
@@ -91,6 +93,7 @@ Use exactly one managed block:
 
 **当前协同模式**：`{{COLLABORATION_MODE}}`
 **目标 MCU 系列**：`{{MCU_SERIES}}`
+**工具链**：`{{TOOLCHAIN}}`
 
 本项目按 **任务相位 -> 代码相位** 严格分离工作：
 
@@ -112,6 +115,14 @@ Use exactly one managed block:
 - `multi`：跨系列项目，每次涉及 DMA buffer 放置、cache、Flash 布局时都要对照 `pitfalls.md` 顶部 Cheat Sheet 全部三列
 
 如需变更系列，同时更新上方 marker 和本行说明。
+
+**工具链**（实际值以上方 `MCU-BOOTSTRAP:TOOLCHAIN` marker 为准）：
+
+- `IAR`：构建命令走 `iarbuild.exe`（见 `.trellis/spec/firmware/verification.md` §IAR）
+- `STM32CubeIDE`：构建命令走 `make`（见 verification.md §STM32CubeIDE+GCC）
+- `mixed`：两条都在维护；agent 工作前确认任务对应哪条
+
+如需切换工具链，同时更新上方 marker、`.gitignore`、版本宏文件路径。
 
 完整规则、相位禁止清单、override 例外、Trellis Phase 对照见：
 [`.trellis/spec/guides/claude-codex-collaboration.md`](.trellis/spec/guides/claude-codex-collaboration.md)

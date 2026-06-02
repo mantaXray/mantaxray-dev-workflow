@@ -26,6 +26,7 @@
 <!-- MCU-BOOTSTRAP:STARTED {{TODAY_YYYY-MM-DD}} 项目代号: {{PROJECT_CODE}} -->
 <!-- MCU-BOOTSTRAP:MODE {{COLLABORATION_MODE}} -->
 <!-- MCU-BOOTSTRAP:SERIES {{MCU_SERIES}} -->
+<!-- MCU-BOOTSTRAP:TOOLCHAIN {{TOOLCHAIN}} -->
 
 ---
 
@@ -33,6 +34,7 @@
 
 **当前协同模式**：`{{COLLABORATION_MODE}}`
 **目标 MCU 系列**：`{{MCU_SERIES}}`
+**工具链**：`{{TOOLCHAIN}}`
 
 本项目按 **任务相位 -> 代码相位** 严格分离工作：
 
@@ -54,6 +56,14 @@
 - `multi`：跨系列项目，每次涉及 DMA buffer 放置、cache、Flash 布局时都要对照 `pitfalls.md` 顶部 Cheat Sheet 全部三列
 
 如需变更系列，同时更新上方 marker 和本行说明。
+
+**工具链**（实际值以上方 `MCU-BOOTSTRAP:TOOLCHAIN` marker 为准）：
+
+- `IAR`：构建命令走 `iarbuild.exe`（见 `.trellis/spec/firmware/verification.md` §IAR）
+- `STM32CubeIDE`：构建命令走 `make`（见 verification.md §STM32CubeIDE+GCC）
+- `mixed`：两条都在维护；agent 工作前确认任务对应哪条
+
+如需切换工具链，同时更新上方 marker、`.gitignore`、版本宏文件路径。
 
 完整规则、相位禁止清单、override 例外、Trellis Phase 对照见：
 [`.trellis/spec/guides/claude-codex-collaboration.md`](.trellis/spec/guides/claude-codex-collaboration.md)
