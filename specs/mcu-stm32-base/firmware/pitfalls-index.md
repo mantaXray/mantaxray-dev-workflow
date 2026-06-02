@@ -23,10 +23,29 @@
 |---|---|
 | 本地编译通过但同事缺文件 | `.ewp` / `.cproject` 工程成员未同步，见 `PIT-PROJ-001` |
 | 串口偶发丢包、粘包、解析错帧 | DMA 分片/多帧/跨帧处理，见 `PIT-DMA-001` |
-| H7 类 MCU DMA 数据偶发旧值 | cache clean/invalidate 与内存区域，见 `PIT-DMA-002`、`PIT-MEM-001` |
+| H7 DMA 数据偶发旧值 / 读到 0 | cache clean/invalidate 顺序与对齐，见 `PIT-DMA-002`、`PIT-DMA-003` |
+| H7 启动 DMA 后挂死或拿到错误数据 | buffer 落在 DTCM 或 D3 域，见 `PIT-DMA-004`、`PIT-MEM-003` |
+| F4 启动 DMA 后挂死或拿到错误数据 | buffer 落在 CCM RAM，见 `PIT-DMA-005`、`PIT-RTOS-004` |
+| H7 Flash 第二次写同一地址直接 fault | flash word ECC 锁定，见 `PIT-PERIPH-004` |
+| 跨系列移植后 Flash 持久化布局不对齐 | sector/word 粒度差异，见 `PIT-PERIPH-003` |
+| SD/文件系统 DMA 读写偶发数据错乱 | buffer 区域与对齐，见 `PIT-UIFS-002` |
 | 新功能运行一段时间后 watchdog reset | 长循环、任务心跳、阻塞 API，见 `PIT-RTOS-001` |
 | SVN 提交混入 AI/Trellis 或构建产物 | Git/SVN 边界和 `svn:ignore`，见 `PIT-REPO-001` |
 | 文档和代码越做越不一致 | 任务收尾缺少 spec/doc sync，见 `PIT-DOC-001` |
+
+## 系列差异速查（F1 / F4 / H7）
+
+> 详细对照表在 [`pitfalls.md`](pitfalls.md) 顶部 Cheat Sheet。本表只给"做这件事时按系列走哪条规则"的指针。
+
+| 任务/外设 | F1 | F4 | H7 | 参考 |
+|---|---|---|---|---|
+| DMA buffer 内存区 | 任意 SRAM | 避开 CCM | 避开 DTCM；跨域选 AXI/SRAM1~3 | `PIT-DMA-003`、`PIT-DMA-004`、`PIT-DMA-005`、`PIT-MEM-003` |
+| Cache 维护 | N/A | N/A | 配对 clean/invalidate，32 字节对齐 | `PIT-DMA-003` |
+| Flash 写入与擦除 | 1/2 KB page，half-word | 不均 sector，byte~word | 128 KB sector，32 字节 word，ECC | `PIT-PERIPH-003`、`PIT-PERIPH-004` |
+| FreeRTOS heap 放置 | 任意 SRAM | 不放 CCM（除非纯 CPU 对象）| 优先 DTCM，DMA buffer 另放 | `PIT-RTOS-004` |
+| SD/SDMMC + 文件系统 buffer | 任意 SRAM | 不放 CCM | 不放 DTCM，按 32 字节对齐 | `PIT-UIFS-002` |
+
+PRD/Implementation Plan 必须明确写出目标系列。若代码要跨系列复用，把上表每行的 buffer/heap 放置策略全部列出，不要默认沿用旧系列的假设。
 
 ## 使用规则
 
