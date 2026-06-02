@@ -28,6 +28,8 @@ GITHUB_REPO=mantaXray/trellis-mcu-templates
 PUSH_TIMEOUT_SECONDS="${PUSH_TIMEOUT_SECONDS:-30}"
 CHECK_DISCOVERY_TIMEOUT_SECONDS="${CHECK_DISCOVERY_TIMEOUT_SECONDS:-90}"
 CHECK_DISCOVERY_INTERVAL_SECONDS="${CHECK_DISCOVERY_INTERVAL_SECONDS:-5}"
+SYNC_FETCH_TIMEOUT_SECONDS="${SYNC_FETCH_TIMEOUT_SECONDS:-60}"
+SYNC_FETCH_INTERVAL_SECONDS="${SYNC_FETCH_INTERVAL_SECONDS:-3}"
 FAILED=()
 
 # 自动化脚本不能卡在交互式凭据提示；失败后进入总结区给修复建议。
@@ -218,16 +220,40 @@ EOF
                   echo "             git fetch $GITHUB_REMOTE && git merge --ff-only $GITHUB_REMOTE/$BRANCH"
                   mark_failed "$GITHUB_REMOTE(已 merge，本地待手动 sync)"
                 else
-                  echo "    [github] sync 本地 + origin + gitee..."
-                  git fetch "$GITHUB_REMOTE" >/dev/null 2>&1 || true
-                  git reset --hard "$GITHUB_REMOTE/$BRANCH" >/dev/null 2>&1
-                  for r in "${DIRECT_REMOTES[@]}"; do
-                    if ! run_git_push "$r" "$BRANCH" >/dev/null 2>&1; then
-                      echo "    [warn] sync push $r 失败，需手动 git push $r $BRANCH"
-                      mark_failed "$r"
+                  echo "    [github] 等 github/main 更新到 merged commit..."
+                  # gh pr merge --admin 返回后 github 侧 refs 更新仍有传播延迟。
+                  # 必须看到 github/main 已超出 pre-merge head 再 reset，
+                  # 否则会把本地 reset 到 stale state（origin/gitee 已超前 → sync push 失败）。
+                  pre_merge_github_head="$github_head"
+                  sync_waited=0
+                  new_github_head=""
+                  while [ "$sync_waited" -le "$SYNC_FETCH_TIMEOUT_SECONDS" ]; do
+                    git fetch "$GITHUB_REMOTE" "$BRANCH" >/dev/null 2>&1 || true
+                    new_github_head="$(git rev-parse "$GITHUB_REMOTE/$BRANCH" 2>/dev/null || echo '')"
+                    if [ -n "$new_github_head" ] && [ "$new_github_head" != "$pre_merge_github_head" ]; then
+                      break
                     fi
+                    sleep "$SYNC_FETCH_INTERVAL_SECONDS"
+                    sync_waited=$((sync_waited + SYNC_FETCH_INTERVAL_SECONDS))
                   done
-                  echo "    [github] 全部到 $(git rev-parse --short HEAD)"
+
+                  if [ -z "$new_github_head" ] || [ "$new_github_head" = "$pre_merge_github_head" ]; then
+                    echo "    [warn] 等 ${SYNC_FETCH_TIMEOUT_SECONDS}s 仍未看到 github/main 更新（仍指向 ${pre_merge_github_head:0:7}）"
+                    echo "           跳过 reset，保留本地 $SHA；origin/gitee 已含本次工作"
+                    echo "           网络稳定后自己 sync："
+                    echo "             git fetch $GITHUB_REMOTE && git log --oneline $GITHUB_REMOTE/$BRANCH -3"
+                    mark_failed "$GITHUB_REMOTE(已 merge，本地 sync 超时)"
+                  else
+                    echo "    [github] sync 本地 + origin + gitee（github/main → ${new_github_head:0:7}）..."
+                    git reset --hard "$new_github_head" >/dev/null 2>&1
+                    for r in "${DIRECT_REMOTES[@]}"; do
+                      if ! run_git_push "$r" "$BRANCH" >/dev/null 2>&1; then
+                        echo "    [warn] sync push $r 失败，需手动 git push $r $BRANCH"
+                        mark_failed "$r"
+                      fi
+                    done
+                    echo "    [github] 全部到 $(git rev-parse --short HEAD)"
+                  fi
                 fi
               fi
             fi
