@@ -83,6 +83,8 @@ index_text = read_text("index.json")
 skill = read_text("skills/mcu-bootstrap/SKILL.md")
 checklist = read_text("docs/bootstrap-checklist.md")
 version_control = read_text("specs/mcu-stm32-base/firmware/version-control.md")
+version_control_git = read_text("specs/mcu-stm32-base/firmware/version-control-git.md")
+version_control_svn = read_text("specs/mcu-stm32-base/firmware/version-control-svn.md")
 coding_standard = read_text("specs/mcu-stm32-base/firmware/coding-standard.md")
 pitfalls = read_text("specs/mcu-stm32-base/firmware/pitfalls.md")
 pitfalls_index = read_text("specs/mcu-stm32-base/firmware/pitfalls-index.md")
@@ -106,7 +108,8 @@ push_all = read_text("scripts/push-all.sh")
 
 generic_template_text = "\n".join([
     readme, index_text, skill, checklist,
-    version_control, coding_standard,
+    version_control, version_control_git, version_control_svn,
+    coding_standard,
     pitfalls, pitfalls_index, firmware_index,
     project_context, directory_structure, verification,
     memory_placement, uart_dma_protocol, freertos_ownership,
@@ -247,11 +250,26 @@ else:
 # 6. Spec-file presence and content checks
 # ---------------------------------------------------------------------------
 
-assert_contains(version_control, "PowerShell", "version-control.md should include PowerShell examples for Windows users")
 assert_contains(version_control, r"\.trellis/workspace/\*/journal-\*\.md",
                 "version-control.md should clarify shared Trellis content vs local Trellis runtime ignore rules")
 assert_not_contains(version_control, "20260527", "version-control.md should use date placeholders instead of fixed dates")
 assert_contains(version_control, "basename", "version-control.md should clarify SVN ignore basename behavior")
+assert_contains(version_control, r"version-control-git\.md",
+                "version-control.md entry should link to the optional Git package")
+assert_contains(version_control, r"version-control-svn\.md",
+                "version-control.md entry should link to the optional SVN package")
+
+assert_contains(version_control_git, "iarbuild",
+                "version-control-git.md should reference iarbuild in the commit body template")
+assert_contains(version_control_git, "filter-repo",
+                "version-control-git.md should document the safe history-rewrite path")
+
+assert_contains(version_control_svn, "PowerShell",
+                "version-control-svn.md should include PowerShell examples for Windows users")
+assert_contains(version_control_svn, "UTF-8",
+                "version-control-svn.md should document the UTF-8 commit log requirement")
+assert_not_contains(version_control_svn, "20260527",
+                    "version-control-svn.md should use date placeholders instead of fixed dates")
 
 assert_contains(coding_standard, r"\{\{PROJECT_YEAR\}\}", "coding-standard.md should use a project year placeholder")
 assert_contains(coding_standard, r"pitfalls\.md", "coding-standard.md should link to pitfalls.md")

@@ -1,8 +1,20 @@
 # Version Control And Submission Rules
 
-> MCU 固件项目可使用 **Git（个人 / 团队副本）+ SVN（团队或项目主线）** 双轨管理。本文档规定两条轨道各自的范围、提交格式、版本号管理、以及触发词约定。
+> MCU 固件项目可使用 **Git + SVN 双轨**管理。本文件是入口，记录共享规则；Git 专属和 SVN 专属规则分别在两份可选包里。
 >
-> 按项目实际工具链使用。IAR Embedded Workbench for Arm（常见目录 `EWARM/`）、STM32CubeIDE+GCC 或其他构建方式的差异在条目里单独说明。
+> 工具链差异（IAR Embedded Workbench / STM32CubeIDE+GCC）由 bootstrap 阶段写入 AGENTS.md marker，构建命令见 [`verification.md`](verification.md)。
+
+## 0. Package Selection
+
+本目录有 3 份版本控制 spec：
+
+| 文件 | 角色 | 何时安装 |
+|---|---|---|
+| `version-control.md`（本文件）| 入口、共享规则、版本号管理、触发词 | 必装 |
+| [`version-control-git.md`](version-control-git.md) | Git commit 标题/正文模板、AI/Trellis 路径规则、Git 历史改写 | 项目用 Git 时装 |
+| [`version-control-svn.md`](version-control-svn.md) | SVN 触发条件、log 模板、UTF-8 提交流程 | 项目用 SVN 主线时装 |
+
+启用哪条轨道由项目实际配置决定。Git + SVN 双装时本入口的 §1 / §3 / §4 / §5 同时引用两份包。
 
 ---
 
@@ -84,239 +96,27 @@
 
 ---
 
-## 3. Git Commit 规范
-
-### 3.1 标题格式（Conventional Commits）
-
-```text
-<type>(<scope>): <短描述> [vX.YY.ZZ]
-
-例：
-feat: add app tasks and thin host protocol v1.00.02
-fix(uart): handle fragmented DMA frames v1.00.07
-chore: gitignore Office lock files
-docs: update design baseline doc
-refactor: extract distance helper （行为不变）
-```
-
-`type` 取值：`feat` `fix` `refactor` `chore` `docs` `test` `perf` `build` `style`
-
-`scope` 可选，按模块：`uart` `dma` `i2c` `ui` `storage` `bsp` `bootloader` `flash` `trellis` `doc`
-
-### 3.2 正文模板（双语结构化）
-
-```text
-版本号：v1.00.02
-
-摘要
-- <中文摘要 1>
-- <中文摘要 2>
-
-关键变更
-- <中文关键变更 1>
-- <中文关键变更 2>
-
-验证
-- iarbuild <项目>.ewp -build Debug：PASS / 编译输出无新增 warning
-- <其他验证项>：<PASS / 阻塞说明>
-
-English
-
-Version: v1.00.02
-
-Summary
-- <English summary 1>
-- <English summary 2>
-
-Verification
-- iarbuild <project>.ewp -build Debug: PASS
-- <other check>: <PASS / blocked note>
-```
-
-#### IAR 编译验证命令参考
-
-```bash
-# 在 EWARM/ 目录下，命令行调用 IarBuild
-iarbuild <项目>.ewp -build Debug    # 完整 build
-iarbuild <项目>.ewp -clean Debug    # 清理
-iarbuild <项目>.ewp -make Debug     # 增量编译
-
-# 如果命令行 iarbuild 不可用，退而求其次：
-# - host-side parser/protocol focused tests
-# - PowerShell 检查脚本
-# - grep / git diff --check
-# - .ewp 文件路径成员校验（确认新增 .c 被加入工程）
-```
-
-#### STM32CubeIDE+GCC 编译验证命令参考
-
-Windows PowerShell:
-
-```powershell
-# 在 Debug/ 目录下
-$env:PATH = "<stm32cube gcc + make plugin path>;$env:PATH"
-make -j8 all                          # 完整 build
-make clean                            # 清理
-```
-
-Bash:
-
-```bash
-# 在 Debug/ 目录下
-export PATH="<stm32cube gcc + make plugin path>:$PATH"
-make -j8 all                          # 完整 build
-make clean                            # 清理
-```
-
-#### 注意事项
-
-- 每个段落都不能省略 —— 若该段无内容，写"无运行时变更"或"N/A"，**不能直接缺段**
-- `版本号：` 必须与代码中的版本宏完全一致；纯文档/Trellis/重构则写 `未变更` / `unchanged` 并说明原因
-- 不要把模板替换为单行 `Verification:` `Version:` 这种简化版
-- commit 前自检：暂存的 commit 消息要满足上述完整模板
-
-### 3.3 AI / Trellis 路径上 Git 的允许情况
-
-`.agents/` `.claude/` `.codex/` `.trellis/` `AGENTS.md` `doc/` 都属于 Git 跟踪范围，正常 commit 即可。
-
----
-
-## 4. SVN Commit 规范
-
-### 4.1 触发条件
-
-**只在用户明确说出 "提交 SVN" / "上传 SVN" / "SVN 提交"** 才动 SVN。SVN 提交通常是团队或项目主线记录，submitted 后不易编辑，因此不可隐式触发。
-
-### 4.2 提交前必做事项
-
-1. **比较 SVN 基线 vs 本地基线**（Git 和 SVN 可能有意不同步，SVN 落后多个版本是常态）：
-
-   Windows PowerShell:
-
-   ```powershell
-   # SVN 端基线
-   svn cat -r HEAD User/App/System/define.h | Select-String -Pattern "SOFTWARE_VERSION|VERSION_DATE"
-
-   # 本地基线
-   Select-String -Path User/App/System/define.h -Pattern "SOFTWARE_VERSION|VERSION_DATE"
-
-   # Git 端基线（如果有 git tag 对应每个 SVN release）
-   git log --oneline --reverse <svn-baseline>..HEAD
-   git diff --name-status <svn-baseline>..HEAD
-   ```
-
-   Bash:
-
-   ```bash
-   # SVN 端基线
-   svn cat -r HEAD User/App/System/define.h | grep -E "SOFTWARE_VERSION|VERSION_DATE"
-
-   # 本地基线
-   grep -E "SOFTWARE_VERSION|VERSION_DATE" User/App/System/define.h
-
-   # Git 端基线（如果有 git tag 对应每个 SVN release）
-   git log --oneline --reverse <svn-baseline>..HEAD
-   git diff --name-status <svn-baseline>..HEAD
-   ```
-
-2. **SVN log 要写完整版本跨度**（不是只写最近一次 commit）：
-   - 若 SVN 落后到 v1.00.13，本地已到 v1.00.18，SVN log 必须涵盖 `v1.00.13 → v1.00.18` 全部行为变更
-   - 中间各小版本的关键变更要逐条列出
-
-3. **检查 svn:add 是否齐全**：
-
-   ```bash
-   svn status   # 关注 ? 标记的新源文件
-   ```
-
-   新增的 `.c` `.h` `.ewp` `.icf` 等源文件 / 工程文件需要 `svn add` 后再 commit。**不要**`svn add` AI/Trellis 路径。
-
-4. **IAR `.ewp` 同步**：新增的 `.c` 或 include 路径需要在 `EWARM/<项目>.ewp` 里也加上，**SVN 提交时确保 `.ewp` 一起带**。
-
-### 4.3 SVN log 模板（**中文 + 版本前缀**，不含英文）
-
-```text
-版本：<项目代号>:v1.00.18_{{TODAY_YYYYMMDD}}
-简述：xxx 功能完成 / xxx 问题修复
-1. 增加 xxx 模块
-2. 修复 xxx bug
-3. 优化 xxx 性能
-```
-
-- **不要**包含 `Verification`、`English`、`Summary`、`Key Changes` 等 Git 专用字段
-- `版本：` 行必须含产品名前缀（`<项目代号>` 替换成本项目 SVN 标识），格式严格为 `<项目代号>:vX.YY.ZZ_YYYYMMDD`
-- `简述：` 一句话整体描述
-- 编号变更项使用阿拉伯数字 + 中文
-
-### 4.4 提交执行流程（**强制**）
-
-1. **写完 SVN log 后，先把完整内容打印给用户，等待显式确认**
-2. 用 UTF-8 no-BOM 临时文件保存 log：
-
-   Windows PowerShell:
-
-   ```powershell
-   $logPath = Join-Path $env:TEMP "svn_log.txt"
-   Set-Content -LiteralPath $logPath -Value $svnLogText -Encoding utf8NoBOM
-   svn commit <paths> --file $logPath --encoding UTF-8
-   ```
-
-   Bash:
-
-   ```bash
-   # 例：写到 /tmp/svn_log.txt（UTF-8 no-BOM）
-   svn commit <paths> --file /tmp/svn_log.txt --encoding UTF-8
-   ```
-3. **不要**用 `svn commit -m "..."` 命令行直接传中文（容易乱码）
-4. commit 后立即验证 log 不乱码：
-   Windows PowerShell:
-
-   ```powershell
-   svn log -r <REV> --xml | Select-String -Pattern "<msg>" -Context 0,20
-   ```
-
-   Bash:
-
-   ```bash
-   svn log -r <REV> --xml | grep -A 20 "<msg>"
-   ```
-5. 显式列出要提交的路径（**避免目录级 commit**），防止误传 docs、tmp、生成产物、AI/Trellis 路径
-
-### 4.5 SVN 不应包含的路径（再次强调）
-
-`.agents/` `.claude/` `.codex/` `.trellis/` `AGENTS.md` `.gitignore` `.git/` `doc/` `ref_doc/` / `ref_docs/` `EWARM/*/Obj/` `EWARM/*/Exe/` `EWARM/*/List/` `EWARM/*/BrowseInfo/` `Debug/` `Release/` `tmp/` `*.swp` `Thumbs.db` —— 这些都应在 `svn:ignore` 属性里。
-
-例外：用户明确要求提交某 AI 配置时（如更新 Trellis spec 后需要同步给同事 SVN 副本），可以临时 `svn add` 该路径 + 显式提交 + commit 消息里说明。
-
----
-
-## 5. 触发词约定（重要 —— 影响 AI 助手行为）
+## 3. 触发词约定（重要 —— 影响 AI 助手行为）
 
 | 用户说的话 | AI 助手该做的事 |
 |---|---|
-| "提交 git" / "提交 Git" / "git 提交" | Git 端 commit + push 到 origin/main |
+| "提交 git" / "提交 Git" / "git 提交" | Git 端 commit + push 到 origin/main，按 [`version-control-git.md`](version-control-git.md) 模板 |
 | "提交远程" | 同上（默认指 Git，因为 SVN 主线提交需要更显式） |
-| "提交 SVN" / "上传 SVN" / "SVN 提交" | 走 §4 SVN 流程（先打印 log → 等用户确认 → commit） |
+| "提交 SVN" / "上传 SVN" / "SVN 提交" | 走 [`version-control-svn.md`](version-control-svn.md) 流程（先打印 log → 等用户确认 → commit） |
 | "本地 commit" / "commit 一下" | Git 端 commit，**不 push** |
 | 没说提交两个字 | 不要主动 commit，等用户开口 |
 
 ---
 
-## 6. AI 助手协同（与 `claude-codex-collaboration.md` 配合）
+## 4. AI 助手协同（与 `guides/claude-codex-collaboration.md` 配合）
 
 - **Claude** 不修改 C/H 代码，因此 Claude 一般只做 `doc/` `.trellis/` 内文档 commit + push
 - **Codex** 负责实际的固件行为变更 commit，必须先 bump 版本宏
-- **Phase 3.4 commit（Trellis 工作流硬约束）**：实现验证完成后，由 main agent 驱动 `git commit`，**消息严格按 §3.2 模板**
+- **Phase 3.4 commit（Trellis 工作流硬约束）**：实现验证完成后，由 main agent 驱动 `git commit`，**消息严格按 [`version-control-git.md`](version-control-git.md) §2 模板**
 
 ---
 
-## 7. 紧急回滚 / 历史改写
+## 5. 紧急回滚 / 历史改写
 
-- Git 改写历史（`filter-branch` / `filter-repo`）和 force push 是**高风险操作**，必须在用户明确要求且确认远端无协作者时才做
-- 推荐用 `git-filter-repo` 替代已 deprecated 的 `filter-branch`：
-  ```bash
-  pip install git-filter-repo
-  git filter-repo --path <要清的路径> --invert-paths
-  git push --force-with-lease origin main
-  ```
-- SVN 端无法改写已 commit 的历史，错误 commit 只能通过新 commit 撤销 + 在 commit log 中说明
+- Git 历史改写见 [`version-control-git.md`](version-control-git.md) §4
+- SVN 历史改写见 [`version-control-svn.md`](version-control-svn.md) §6（SVN 不支持改写已有 commit，只能新 commit 撤销）

@@ -71,6 +71,7 @@ Ask for:
 3. **Git remote URL** (optional). Empty means skip remote binding for now.
 4. **是否有独立算法核心需要 ALGO_VERSION**, default no. If yes, ask for initial `ALGO_VERSION`, for example `v1.0`.
 5. **AI 协同模式** (`COLLABORATION_MODE`), one of `codex-only` / `dual-track` / `claude-only`. Default `codex-only` (team default). Stored as a marker in the AGENTS.md managed block so future agents can branch on it without guessing.
+6. **目标 MCU 系列** (`MCU_SERIES`), one of `F1` / `F4` / `H7` / `multi`. No default — must ask. `multi` means此项目代码需要在多系列间复用。Stored as a marker so后续读 spec 的 agent 能直接锁定 `pitfalls.md` 顶部 Cheat Sheet 的对应列、`memory-placement.md` 的对应系列段、以及 `pitfalls-index.md` 的系列差异速查行。
 
 ### Step 5 - Add Or Repair AGENTS.md Managed Block
 
@@ -82,12 +83,14 @@ Use exactly one managed block:
 <!-- MCU-BOOTSTRAP:START -->
 <!-- MCU-BOOTSTRAP:STARTED {{TODAY_YYYY-MM-DD}} 项目代号: {{PROJECT_CODE}} -->
 <!-- MCU-BOOTSTRAP:MODE {{COLLABORATION_MODE}} -->
+<!-- MCU-BOOTSTRAP:SERIES {{MCU_SERIES}} -->
 
 ---
 
 ## 本项目专用：AI 助手协同规则
 
 **当前协同模式**：`{{COLLABORATION_MODE}}`
+**目标 MCU 系列**：`{{MCU_SERIES}}`
 
 本项目按 **任务相位 -> 代码相位** 严格分离工作：
 
@@ -103,12 +106,19 @@ Use exactly one managed block:
 
 如需变更模式，同时更新上方 `MCU-BOOTSTRAP:MODE` 标记和本行说明。Agent 在读取本块时优先信任 marker，不要靠猜。
 
+**MCU 系列**（实际系列以上方 `MCU-BOOTSTRAP:SERIES` marker 为准）：
+
+- `F1` / `F4` / `H7`：spec 里的系列条目直接锁定对应列；不必读其他系列的差异
+- `multi`：跨系列项目，每次涉及 DMA buffer 放置、cache、Flash 布局时都要对照 `pitfalls.md` 顶部 Cheat Sheet 全部三列
+
+如需变更系列，同时更新上方 marker 和本行说明。
+
 完整规则、相位禁止清单、override 例外、Trellis Phase 对照见：
 [`.trellis/spec/guides/claude-codex-collaboration.md`](.trellis/spec/guides/claude-codex-collaboration.md)
 
 通用坑点知识库与索引见：
 - [`.trellis/spec/firmware/pitfalls-index.md`](.trellis/spec/firmware/pitfalls-index.md)
-- [`.trellis/spec/firmware/pitfalls.md`](.trellis/spec/firmware/pitfalls.md)
+- [`.trellis/spec/firmware/pitfalls.md`](.trellis/spec/firmware/pitfalls.md)（顶部 F1/F4/H7 Cheat Sheet）
 
 <!-- MCU-BOOTSTRAP:END -->
 ```
