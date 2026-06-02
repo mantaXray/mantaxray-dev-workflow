@@ -26,6 +26,7 @@
 | UI/显示、显示快照、生成 UI 文件、显示触发设备命令（不用 UI 的项目跳过） | [`ui-display.md`](ui-display.md) |
 | 文件系统、Flash/EEPROM/SD/eMMC/SPI flash、日志、append-only 记录、持久化（无持久化的项目跳过） | [`storage-persistence.md`](storage-persistence.md) |
 | 公开 command API、主机/UI/debug 触发设备命令、可选硬件 feature gate | [`command-contracts.md`](command-contracts.md) |
+| 跨 F1/F4/H7 系列移植或对比、DMA buffer 区域选择、Flash 布局移植、cache 决策 | [`pitfalls.md`](pitfalls.md) 顶部 Cheat Sheet + 系列条目 |
 
 ## Pre-Development Checklist
 
