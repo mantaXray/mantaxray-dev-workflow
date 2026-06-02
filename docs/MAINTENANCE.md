@@ -306,6 +306,70 @@ python scripts/validate.py
 git commit -am "feat(skills): add mcu-release skill"
 ```
 
+### 2.6 Commit 信息规范（元仓库自身）
+
+> 本节只约束**本元仓库**的 commit 格式。下游 MCU 项目走 `specs/mcu-stm32-base/firmware/version-control-git.md` §2 的双语模板（带版本号、验证段），那是另一套，**不要套用到这里**。
+
+**风格：Conventional Commits 标题 + Tpope 50/72 body 规则，英文。**
+
+```
+<type>(<scope>): <imperative subject ≤ 50, hard cap 72>
+<blank>
+<paragraph explaining why this change is needed,
+wrap at ~72 chars per line>
+<blank>
+<paragraph explaining what changed and its impact,
+particularly any breaking changes or follow-ups>
+<blank optional footer>
+Closes #N
+BREAKING CHANGE: ...
+```
+
+字段：
+
+- `<type>`：`feat` `fix` `docs` `refactor` `chore` `test` `perf` `build` `ci` `style`
+- `<scope>`（可选）：`specs` `template` `skill` `scripts` `docs`
+- `<subject>`：英文小写、动词原形（imperative，"add" 不是 "added/adds"）、不加句号、目标 ≤ 50 字符、**硬上限 72 字符**
+
+body 写作约定：
+
+- 段落为主，必要时插简短 bullet
+- 先说 **why**（动机 / 背景），再说 **what + impact**（改了啥 / 谁受影响 / 有无 breaking）
+- **不写 how**——how 看 diff 就懂
+- 每行宽度 ~72 字符，让默认终端 `git log` 不换行
+
+**反例（337b655 是我自己写过的）：**
+
+```
+feat(template): split version-control into git/svn packages and capture MCU series at bootstrap
+```
+
+92 字符，超 72 硬上限，命令行 log 看不全。
+
+**正例：**
+
+```
+feat(template): split version-control and add SERIES marker
+
+Version-control monolith was 322 lines, painful for projects that
+only need one of Git or SVN. Split into an entry + version-control
+-git.md + version-control-svn.md so single-track projects can drop
+a package.
+
+Bootstrap skill now also captures MCU_SERIES (F1/F4/H7/multi) and
+writes a marker to AGENTS.md so spec readers lock onto the right
+Cheat Sheet column without re-inferring from filesystem state.
+```
+
+**不属于本元仓库 commit 的字段**（这些是下游 MCU 项目的，**不要**混进来）：
+
+- `版本号：` / `Version:`（元仓库没固件版本概念）
+- `验证`/`Verification` 段（元仓库的验证就是 `python scripts/validate.py PASS`，不值得占段；进 body 简述即可）
+- 中英文双语对照（仓库历史一直是英文，单维护者无需翻译）
+- `摘要 + 关键变更` 分段（这层分工对元仓库改动通常没区别）
+
+如果 commit 信息违反本规范、又已经推到三个 remote，**不要 `--amend` + force push** 改历史——力气大于收益，下个 commit 写对即可。
+
 ---
 
 ## 3. 下游项目反哺流程
