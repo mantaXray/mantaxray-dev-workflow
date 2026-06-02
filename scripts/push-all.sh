@@ -30,6 +30,8 @@ CHECK_DISCOVERY_TIMEOUT_SECONDS="${CHECK_DISCOVERY_TIMEOUT_SECONDS:-90}"
 CHECK_DISCOVERY_INTERVAL_SECONDS="${CHECK_DISCOVERY_INTERVAL_SECONDS:-5}"
 SYNC_FETCH_TIMEOUT_SECONDS="${SYNC_FETCH_TIMEOUT_SECONDS:-60}"
 SYNC_FETCH_INTERVAL_SECONDS="${SYNC_FETCH_INTERVAL_SECONDS:-3}"
+GITHUB_PUSH_RETRIES="${GITHUB_PUSH_RETRIES:-3}"
+GITHUB_PUSH_RETRY_BACKOFF_SECONDS="${GITHUB_PUSH_RETRY_BACKOFF_SECONDS:-5}"
 FAILED=()
 
 # 自动化脚本不能卡在交互式凭据提示；失败后进入总结区给修复建议。
@@ -143,10 +145,29 @@ else
     echo "    [github] 已经是最新（$SHA），跳过 PR"
     echo ""
   else
-    # 推 feature branch
-    echo "    [github] 推 feature branch..."
-    if ! run_git_push "$GITHUB_REMOTE" "$BRANCH:refs/heads/$PR_BRANCH"; then
-      echo "    [github] feature branch push 失败"
+    # 推 feature branch（github push 经 Clash 出口偶发 TLS 握手挂，自动重试 N 次）
+    push_attempt=1
+    push_ok=0
+    while [ "$push_attempt" -le "$GITHUB_PUSH_RETRIES" ]; do
+      if [ "$push_attempt" -eq 1 ]; then
+        echo "    [github] 推 feature branch..."
+      else
+        echo "    [github] 推 feature branch (重试 $push_attempt/$GITHUB_PUSH_RETRIES)..."
+      fi
+      if run_git_push "$GITHUB_REMOTE" "$BRANCH:refs/heads/$PR_BRANCH"; then
+        push_ok=1
+        break
+      fi
+      if [ "$push_attempt" -lt "$GITHUB_PUSH_RETRIES" ]; then
+        backoff=$((push_attempt * GITHUB_PUSH_RETRY_BACKOFF_SECONDS))
+        echo "    [github] push 失败，${backoff}s 后重试"
+        sleep "$backoff"
+      fi
+      push_attempt=$((push_attempt + 1))
+    done
+
+    if [ "$push_ok" -eq 0 ]; then
+      echo "    [github] feature branch push 失败（已重试 ${GITHUB_PUSH_RETRIES} 次）"
       mark_failed "$GITHUB_REMOTE"
     else
       if [ -z "$GH_BIN" ] || ! "$GH_BIN" auth status >/dev/null 2>&1; then
