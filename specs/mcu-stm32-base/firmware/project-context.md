@@ -1,17 +1,29 @@
 # Project Context
 
 > Fill this file after installing the template. Keep it short; it is the first place an agent checks before touching firmware.
+>
+> 部分字段应当与 `AGENTS.md` 顶部的 `MCU-BOOTSTRAP:*` marker 保持一致：以 marker 为权威源，本文件展开成人类可读的说明。
 
 ## Project Facts
 
 - Project code:
 - MCU family and exact part:
+- **MCU series** (F1 / F4 / H7 / multi): _matches `MCU-BOOTSTRAP:SERIES` marker_
 - Board or hardware revision:
-- Toolchain: IAR Embedded Workbench for Arm, STM32CubeIDE/GCC, or other project-specific build system
+- **Toolchain** (IAR / STM32CubeIDE / mixed): _matches `MCU-BOOTSTRAP:TOOLCHAIN` marker_
 - CubeMX model file:
 - Middleware in use: HAL, FreeRTOS, filesystem, UI/display, USB, TCP/IP, or none
 - Main firmware entry points:
 - Build command:
+
+## Series Cheat Sheet Quick Link
+
+确认了 MCU series 之后，所有涉及 DMA buffer 放置、cache、Flash 布局的任务先看 [`pitfalls.md`](pitfalls.md) 顶部 Cheat Sheet 的对应列，再决定写哪些 `PIT-*` ID 进 PRD：
+
+- `F1` → 单 SRAM / 无 cache / page erase
+- `F4` → 避开 CCM 做 DMA / 不均 sector
+- `H7` → DTCM 不可 DMA / D-Cache 维护 / 128 KB sector + ECC
+- `multi` → 三列都要对照
 
 ## Documentation Ownership
 
@@ -22,6 +34,7 @@
 
 ## Before Coding
 
-- Confirm the active toolchain and generated-code boundary.
+- Confirm the **MCU series** column and Cheat Sheet row you will follow.
+- Confirm the active **toolchain** and generated-code boundary; build commands per toolchain live in [`verification.md`](verification.md).
 - Confirm which task owns each UART, storage path, display path, and shared buffer.
 - Confirm whether the change affects version macros, protocols, memory placement, or project docs.
