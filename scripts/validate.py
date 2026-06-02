@@ -79,6 +79,7 @@ else:
 # ---------------------------------------------------------------------------
 
 readme = read_text("README.md")
+readme_zh = read_text("README.zh-CN.md")
 index_text = read_text("index.json")
 skill = read_text("skills/mcu-bootstrap/SKILL.md")
 checklist = read_text("docs/bootstrap-checklist.md")
@@ -184,6 +185,12 @@ assert_not_contains(readme, r"storage-fatfs\.md|display-data\.md", "README.md sh
 assert_contains(readme, r"scripts/validate\.py", "README.md should reference the cross-platform validate.py")
 assert_not_contains(readme, r"scripts/validate\.ps1",
                     "README.md should no longer reference the removed validate.ps1")
+assert_contains(readme, r"README\.zh-CN\.md",
+                "README.md should link to the Chinese counterpart")
+assert_contains(readme_zh, r"README\.md",
+                "README.zh-CN.md should link back to the English counterpart")
+for tid in ("mcu-stm32-base", "mcu-bootstrap"):
+    assert_contains(readme_zh, re.escape(tid), f"README.zh-CN.md does not mention template id '{tid}'")
 
 
 # ---------------------------------------------------------------------------
