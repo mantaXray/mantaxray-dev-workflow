@@ -2,6 +2,15 @@
 
 > 只记录**下游会感知到**的跨项目影响。一行一条，按日期倒序，前缀 `BREAKING:` / `ADD:` / `DEL:` / `FIX:`。BREAKING 必须附下游迁移命令。详细约定见 [`MAINTENANCE.md`](MAINTENANCE.md) §7.2。
 
+## 2026-06-03
+
+- DOCS: 大重写 README.md / README.zh-CN.md「使用方法」一节，按用户身份分两条路径，把所有首次用户痛点一次性 spell out 在文档里，避免下游照旧 README 跑完一堆 silent 降级 / silent default：
+  - 删除独立的 `## Registry URL` 节，其内容并入 Path B1（registry URL 来源表：GitHub 公开 / 私有 Git 镜像 / 本地 clone 三种，配选用场景说明）。
+  - **Path A — 本机一次性准备**：列出 (1) Node + npm；(2) `npm install -g trellis`；(3) AI 工具 CLI 安装命令（Codex 用 `npm install -g @openai/codex`，Claude Code 走 claude.ai/code 单独装）；(4) Codex 用户首次编辑 `~/.codex/config.toml` 加 `[features] / hooks = true`（codex < 0.129 用 `codex_hooks = true`），跨项目复用。
+  - **Path B — 每个新项目走一遍**：B1 选 registry URL；B2 跑 trellis init（保留必填 `-u` callout + skill 类型限制 callout，但原"Codex hooks"独立 callout 拆掉，移到 A4 + B4）；B3 手工 copy `mcu-bootstrap/SKILL.md`（保留原 Step 1.5 命令，PowerShell + Bash + 私有镜像 / 本地路径替换说明）；**B4 新增** —— 在 codex CLI 跑 `/hooks` 批准 Trellis `UserPromptSubmit`（每项目独立，A4 做过也要再做）；B5 触发 `/mcu-bootstrap`（保留原 Step 2）；**B6 新增** —— PowerShell 验证清单（一次跑 6 条命令逐项核对 AGENTS.md marker、`.gitignore` 顺序、`doc/README.md`、`define.h` 版本宏、git remote、svn:ignore）。
+  - 把今天早些 commit 里 3 条独立 callout（`-u` 必填 / skill 类型限制 / Codex hooks）的内容整合进新结构，避免下游用户在 README 里到处找。
+  - 下游已 init 项目无需重跑：按新 README B6 验证清单核对一遍即可；若发现 SKILL.md 缺失或 Codex hooks 没批，照 B3 / B4 补做。
+
 ## 2026-05-29
 
 - ADD: `scripts/push-all.sh` 升级到自动 PR 流程：

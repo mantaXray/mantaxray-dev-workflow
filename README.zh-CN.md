@@ -14,15 +14,46 @@
 > - 你要在**新 MCU 项目里用这个模板** → 看下面「使用方法」一节，跑两步命令就能用
 > - 你要**接手维护本仓库** → 跳到 [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md)，顶部"Supervisor 模式"是新人入门
 
-## Registry 地址
+## 使用方法
 
-示例里统一使用 `<registry-url>` 占位。当前 registry 地址以团队通知或脚本配置为准，不在模板正文里写死，避免服务迁移后批量失效。
+> 两条路径，选你那条，另一条跳过：
+> - **本机首次用 trellis** → 先走 Path A 一次性准备，再到 Path B
+> - **已经在用 trellis**（CLI 装过、AI 工具配过）→ 直接跳到 Path B
 
-## 使用方法（新 MCU 项目两步完成）
+### Path A — 本机一次性准备（已做过的项跳过）
 
-### 第 1 步：跑 trellis init，同时拉 spec + bootstrap skill
+1. **Node.js + npm**（任何 active LTS 版本均可）
+2. **trellis CLI**：
+   ```bash
+   npm install -g trellis
+   ```
+3. **AI 工具 CLI** —— 按你团队实际用的装：
+   ```bash
+   # Codex（团队默认；包名以 OpenAI 当前官方文档为准）
+   npm install -g @openai/codex
 
-按你使用的 AI 工具组合选一行命令。本仓库默认按 Codex 为主、Claude 为辅设计；下表第一行是团队默认。
+   # Claude Code 单独安装 —— 见 https://claude.ai/code
+   ```
+4. **Codex hooks 首次配置**（仅 Codex 用户）。编辑 `~/.codex/config.toml`，加：
+   ```toml
+   [features]
+   hooks = true
+   ```
+   （codex < 0.129 用老 key `codex_hooks = true`。）这一项**跨所有项目复用**，新项目不用重做。
+
+### Path B — 在新项目里接入本模板（每个新项目走一遍）
+
+#### B1. `cd` 到新项目，选一个 registry URL
+
+| 来源 | Registry 值 | 适用 |
+|---|---|---|
+| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像；Windows + GFW 下需要 Clash 之类的代理 |
+| 私有 Git 镜像 | `http://<你的主机>/<org>/trellis-mcu-templates` | 团队内网服务器（Gitea 等），把 host 换成你们实际的 |
+| 本地 clone | `file:///D:/path/to/trellis-mcu-templates` | 离线，或想先在本地 meta-repo 改完测好再推 |
+
+下文示例里 `<registry-url>` 就是你选的那个值的占位符。实际 URL 走团队通知，不写死在模板正文，避免服务迁移后所有示例批量失效。
+
+#### B2. 选 AI 工具组合并跑 `trellis init`
 
 | 模式 | 适用 |
 |---|---|
@@ -30,40 +61,52 @@
 | `--claude --codex` | 双轨。Claude 跑任务相位，Codex 跑代码相位 |
 | `--claude` | Claude-only。同一个 Claude agent 跑两个相位 |
 
-#### PowerShell
+> **必填**：每次全新 `trellis init` 都必须显式传 `-u <你的名字>`，把开发人员身份
+> 写进项目。不写的话 `-y` 会静默吞掉"开发人员名字"提示，用 `git config` 或
+> 系统用户名拼出一个默认值填进去，后面就分不清"是谁初始化的这个项目"。
+> 对已初始化项目跑 `--append` / `--overwrite` 不需要 `-u`（身份已经在盘上）。
+
+> ⚠️ **已知限制（trellis CLI ≤ v0.5.19）**：CLI 还不支持 `type: skill` 模板——
+> `-t mcu-bootstrap` 会被静默降级为空模板（输出会看到 `Template type "skill"
+> is not supported yet (only "spec" is supported)`）。spec 装上了，但
+> `.codex/skills/`、`.claude/skills/`、`.agents/skills/` 下**不会**自动出现
+> `mcu-bootstrap/SKILL.md`。跑下面 **B3** 手工补一次；upstream 支持 skill
+> 之后这一步可以删。
+
+##### PowerShell
 
 ```powershell
 cd <new-mcu-project>
 
 # 团队默认（Codex-only）
-trellis init -y --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
 
 # 双轨（Claude planning + Codex codegen）
-trellis init -y --claude --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --claude --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
 
 # Claude-only
-trellis init -y --claude -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --claude -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
 ```
 
-#### Bash
+##### Bash
 
 ```bash
 cd <new-mcu-project>
 
 # 团队默认（Codex-only）
-trellis init -y --codex \
+trellis init -y -u <你的名字> --codex \
   -t mcu-stm32-base \
   -t mcu-bootstrap \
   -r <registry-url>
 
 # 双轨
-trellis init -y --claude --codex \
+trellis init -y -u <你的名字> --claude --codex \
   -t mcu-stm32-base \
   -t mcu-bootstrap \
   -r <registry-url>
 
 # Claude-only
-trellis init -y --claude \
+trellis init -y -u <你的名字> --claude \
   -t mcu-stm32-base \
   -t mcu-bootstrap \
   -r <registry-url>
@@ -96,11 +139,48 @@ trellis init -y --claude \
     ├── version-control.md
     └── coding-standard.md
 
-.claude/skills/mcu-bootstrap/SKILL.md       <- 装了 --claude 时
-.codex/skills/mcu-bootstrap/SKILL.md        <- 装了 --codex 时
+.claude/skills/mcu-bootstrap/SKILL.md       <- 手工 B3 copy（装了 --claude 时）
+.codex/skills/mcu-bootstrap/SKILL.md        <- 手工 B3 copy（装了 --codex 时）
+.agents/skills/mcu-bootstrap/SKILL.md       <- 手工 B3 copy（Codex 副产物目录）
 ```
 
-### 第 2 步：在 AI 工具里触发 mcu-bootstrap skill
+#### B3. 手工把 `mcu-bootstrap/SKILL.md` copy 到各 skill 目录
+
+上一节警告里那个 trellis-CLI 限制的 workaround。按你 shell 选一段，会把 `SKILL.md` 幂等地写到项目里存在的每个 `.{codex,claude,agents}/skills/` 下。
+
+##### PowerShell
+
+```powershell
+# 源：GitHub raw（外部用户 / 有 Clash）
+$src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+
+foreach ($base in ".codex", ".claude", ".agents") {
+  if (Test-Path $base) {
+    New-Item -ItemType Directory -Force "$base\skills\mcu-bootstrap" | Out-Null
+    Invoke-WebRequest $src -OutFile "$base\skills\mcu-bootstrap\SKILL.md"
+  }
+}
+```
+
+##### Bash
+
+```bash
+src="https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+
+for base in .codex .claude .agents; do
+  [ -d "$base" ] || continue
+  mkdir -p "$base/skills/mcu-bootstrap"
+  curl -fsSL "$src" -o "$base/skills/mcu-bootstrap/SKILL.md"
+done
+```
+
+如果走私有 Git 镜像或本地 clone，把 `$src` / `src` 换成对应 raw URL 或本地路径，并用 `Copy-Item` / `cp` 替换 `Invoke-WebRequest` / `curl`。
+
+#### B4. 在本项目批准 Codex hooks（仅 Codex 用户）
+
+在项目根目录打开 codex CLI，跑 `/hooks`，找到 Trellis `UserPromptSubmit` hook 批准。**每个新项目都要做一次**，即使 Path A4 已经做过——Codex 按项目维度审批 hook。不批的话 Trellis workflow breadcrumb 不会自动注入，`/mcu-bootstrap` 不会被 prompt 自动触发。
+
+#### B5. 在 AI 工具里触发 `mcu-bootstrap`
 
 - **Claude Code**：输入 `/mcu-bootstrap`
 - **Codex CLI**：说"用 mcu-bootstrap skill"或"跑一下 mcu-bootstrap"
@@ -119,6 +199,19 @@ trellis init -y --claude \
    - 合并 SVN `svn:ignore` 属性（不提交 SVN）
    - 绑定或修正 Git remote（不 push）
 5. 用 `MCU-BOOTSTRAP:STARTED` / `MCU-BOOTSTRAP:DONE` 标记支持失败后重跑修复
+
+#### B6. 验证 bootstrap 落地了（PowerShell）
+
+```powershell
+Select-String -Path AGENTS.md -Pattern "MCU-BOOTSTRAP:(STARTED|DONE|MODE|SERIES|TOOLCHAIN)"  # 5 个 marker
+Get-Content .gitignore | Select-String -Pattern "trellis|^\*\.hex|Bin/\*\.hex"               # managed block + IAR 顺序
+Test-Path doc\README.md                                                                      # doc/README 已写
+Get-ChildItem -Recurse -Filter define.h | %{ Select-String -Path $_.FullName -Pattern "VERSION" }  # 版本宏
+git remote -v                                                                                # remote 绑定
+svn propget svn:ignore . 2>$null                                                             # SVN ignore（若适用）
+```
+
+任一行空 / 缺，重跑一次 `/mcu-bootstrap`——skill 的 `MCU-BOOTSTRAP:STARTED/DONE` marker 保证幂等（第二次只补缺的）。
 
 ## 已有项目更新
 
