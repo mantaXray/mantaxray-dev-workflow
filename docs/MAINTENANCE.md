@@ -126,10 +126,12 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 **trellis-mcu-templates** 是一个 Trellis 模板 registry，专门给 MCU 固件项目用。下游项目通过：
 
 ```bash
-trellis init -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -t mcu-stm32-base -r <registry-url>
 ```
 
-把 `.trellis/spec/`（spec 知识库）和 `.claude/skills/` 或 `.codex/skills/`（bootstrap skill）拉到自己项目根。
+把 `.trellis/spec/`（spec 知识库）拉到自己项目根；`mcu-bootstrap`（`type: skill`）的
+`.claude/skills/` 或 `.codex/skills/` 当前需手工补（见 README 的 B3，因为 trellis CLI
+≤ v0.5.19 不装 skill 模板，且 `-t` 只接受单个值——传两个 `-t` 只会保留最后一个）。
 
 **核心使用场景**：
 - 团队**主要用 Codex CLI**，少量用 Claude + Codex 双轨
