@@ -25,6 +25,29 @@ English | [中文](README.zh-CN.md)
 >   [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md); the "Supervisor 模式"
 >   section at the top is the onboarding path.
 
+## Quick start
+
+Copy-paste, swap the **`<...>`** bits, done. Each step is explained in full under [How to use](#how-to-use).
+
+**Path A — once per machine** (skip anything already installed)
+
+```bash
+npm install -g trellis @openai/codex   # Codex = team default; Claude Code installs separately
+```
+
+> Codex users also need a one-time hook setting — see Path A step 4 below.
+
+**Path B — once per new MCU project**
+
+```bash
+cd <your-mcu-project>
+trellis init -y -u <your-name> --codex -t mcu-stm32-base -r gh:mantaXray/trellis-mcu-templates
+```
+
+> Swap `<your-mcu-project>` and `<your-name>`. Team default is `--codex`; use
+> `--claude` for Claude, or `--claude --codex` for dual-track. The
+> `mcu-bootstrap` skill is optional (Path B step B3).
+
 ## How to use
 
 > Two paths through this section. Pick yours and skip the other.
@@ -62,9 +85,8 @@ Walk through this every time you start a new MCU project.
 
 | Source | Registry value | When to use |
 |---|---|---|
-| GitHub (public) | `gh:mantaXray/trellis-mcu-templates` | External users / public mirror. On Windows behind GFW, needs Clash or equivalent. |
-| Private Git mirror | `http://<your-host>/<org>/trellis-mcu-templates` | Internal team servers (Gitea, etc.) — replace with the host you actually use. |
-| Local clone | `file:///D:/path/to/trellis-mcu-templates` | Offline; or you want to test local edits to the meta-repo before pushing. |
+| GitHub (public) | `gh:mantaXray/trellis-mcu-templates` | External users / public mirror. |
+| Self-hosted GitLab | `https://<your-gitlab-host>/<org>/trellis-mcu-templates` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
 
 Below, `<registry-url>` is the placeholder for whichever value you picked. The actual URL is communicated through team channels rather than hard-coded in the template body, so service migrations don't break every example at once.
 
@@ -83,13 +105,28 @@ Below, `<registry-url>` is the placeholder for whichever value you picked. The a
 > ambiguous later. `--append` / `--overwrite` against an already-initialized
 > project do not need `-u` (identity is already on disk).
 
-> ⚠️ **Known limitation (trellis CLI ≤ v0.5.19)**: the CLI does not install
-> `type: skill` templates — `-t mcu-bootstrap` silently degrades to a blank
-> template (you'll see `Template type "skill" is not supported yet (only
-> "spec" is supported)`). The spec installs fine, but
-> `mcu-bootstrap/SKILL.md` is **not** placed under `.codex/skills/`,
-> `.claude/skills/`, or `.agents/skills/`. Run **B3** below to copy it
-> manually; the step disappears once upstream adds skill support.
+> ⚠️ **Use only one template here: `-t mcu-stm32-base`.** Do **not** add a second
+> `-t mcu-bootstrap` to this command — for two reasons:
+>
+> 1. **`trellis init` accepts only one `-t`.** If you pass two, it keeps just the
+>    last one and silently ignores the first — so the base spec would never get
+>    installed.
+> 2. **`mcu-bootstrap` is a *skill*, not a spec**, and this version of trellis
+>    (≤ v0.5.19) can't install skills yet — it would just be skipped (you'd see
+>    `Template type "skill" is not supported yet`).
+>
+> So install the spec now with `-t mcu-stm32-base`. The `mcu-bootstrap` skill is
+> **optional** — add it separately in **step B3** below if you want it. (Once
+> trellis can install skills, B3 goes away.)
+
+**Two things to fill in before you run:**
+
+| Placeholder | What to put | Example |
+|---|---|---|
+| `<your-name>` | your developer identity (recorded in the project) | your handle, e.g. `dev01` |
+| `<registry-url>` | the value you picked in **B1** | `gh:mantaXray/trellis-mcu-templates` |
+
+Pick your AI-tool mode and run:
 
 ##### PowerShell
 
@@ -97,13 +134,13 @@ Below, `<registry-url>` is the placeholder for whichever value you picked. The a
 cd <new-mcu-project>
 
 # Team default (Codex-only)
-trellis init -y -u <your-name> --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <your-name> --codex -t mcu-stm32-base -r <registry-url>
 
 # Dual-track (Claude planning + Codex codegen)
-trellis init -y -u <your-name> --claude --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <your-name> --claude --codex -t mcu-stm32-base -r <registry-url>
 
 # Claude-only
-trellis init -y -u <your-name> --claude -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <your-name> --claude -t mcu-stm32-base -r <registry-url>
 ```
 
 ##### Bash
@@ -114,19 +151,16 @@ cd <new-mcu-project>
 # Team default (Codex-only)
 trellis init -y -u <your-name> --codex \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 
 # Dual-track
 trellis init -y -u <your-name> --claude --codex \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 
 # Claude-only
 trellis init -y -u <your-name> --claude \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 ```
 
@@ -162,14 +196,35 @@ Layout after install:
 .agents/skills/mcu-bootstrap/SKILL.md       <- copied manually in B3 (Codex side-effect dir)
 ```
 
-#### B3. Copy `mcu-bootstrap/SKILL.md` into the agent skill dirs
+#### B3. Add the `mcu-bootstrap` skill manually *(optional)*
 
-Workaround for the trellis-CLI limitation called out above. Run the snippet for your shell — it copies `SKILL.md` into every `.{codex,claude,agents}/skills/` base that exists in the project, idempotently.
+> **Is this step required? No — it's optional.** The spec from B2 is the part that
+> matters: it's the knowledge base your AI reads while working, and it's fully
+> usable on its own. `mcu-bootstrap` is just a **one-time setup helper** that
+> finishes project-root files `trellis init` can't write itself — it adds an
+> `AGENTS.md` block (recording this project's collaboration mode / MCU series /
+> toolchain), merges `.gitignore` and `svn:ignore`, creates `doc/`, injects
+> version macros, and optionally binds a Git remote.
+>
+> - **Skip it** if you'd rather set those up by hand, or don't need them.
+> - **Run it** (recommended) to get a consistent setup and so every future AI
+>   agent knows this project's mode/series/toolchain instead of guessing.
+>
+> The skill is *run-once*: after it finishes (an `MCU-BOOTSTRAP:DONE` marker
+> lands in `AGENTS.md`), day-to-day work runs off the spec and the files it
+> generated — the `SKILL.md` itself isn't needed again.
+
+This adds the `mcu-bootstrap` skill that `trellis init` couldn't install (see the note in B2). The script below downloads its `SKILL.md` and puts it into your AI tool's skills folder — `.codex/skills/`, `.claude/skills/`, or `.agents/skills/`.
+
+Pick the version for **your** shell — PowerShell *or* Bash, not both. Either one:
+
+- **only touches folders that already exist** in your project. For example, if you ran init with `--codex` only, it writes to `.codex/skills/` and leaves the others alone.
+- **is safe to run again.** Re-running just re-downloads the same file over itself; nothing breaks or duplicates.
 
 ##### PowerShell
 
 ```powershell
-# Source: GitHub raw (external users / Clash available)
+# Source: GitHub raw
 $src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
 
 foreach ($base in ".codex", ".claude", ".agents") {

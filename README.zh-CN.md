@@ -14,6 +14,28 @@
 > - 你要在**新 MCU 项目里用这个模板** → 看下面「使用方法」一节，跑两步命令就能用
 > - 你要**接手维护本仓库** → 跳到 [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md)，顶部"Supervisor 模式"是新人入门
 
+## 快速开始
+
+复制粘贴,把 **`<...>`** 部分换成你自己的,就能用。每一步的详细说明见下面[使用方法](#使用方法)。
+
+**Path A —— 每台机器一次性**(已装的跳过)
+
+```bash
+npm install -g trellis @openai/codex   # Codex = 团队默认;Claude Code 单独装
+```
+
+> Codex 用户还需要一次性配个 hook 开关 —— 见下面 Path A 第 4 步。
+
+**Path B —— 每个新 MCU 项目一次**
+
+```bash
+cd <你的项目目录>
+trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trellis-mcu-templates
+```
+
+> 把 `<你的项目目录>`、`<你的名字>` 换掉。团队默认 `--codex`;用 Claude 换成
+> `--claude`,双轨用 `--claude --codex`。`mcu-bootstrap` 技能是选装的(Path B 的 B3 步)。
+
 ## 使用方法
 
 > 两条路径，选你那条，另一条跳过：
@@ -47,9 +69,8 @@
 
 | 来源 | Registry 值 | 适用 |
 |---|---|---|
-| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像；Windows + GFW 下需要 Clash 之类的代理 |
-| 私有 Git 镜像 | `http://<你的主机>/<org>/trellis-mcu-templates` | 团队内网服务器（Gitea 等），把 host 换成你们实际的 |
-| 本地 clone | `file:///D:/path/to/trellis-mcu-templates` | 离线，或想先在本地 meta-repo 改完测好再推 |
+| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像 |
+| 自建 GitLab | `https://<你的-gitlab-主机>/<org>/trellis-mcu-templates` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
 
 下文示例里 `<registry-url>` 就是你选的那个值的占位符。实际 URL 走团队通知，不写死在模板正文，避免服务迁移后所有示例批量失效。
 
@@ -66,12 +87,25 @@
 > 系统用户名拼出一个默认值填进去，后面就分不清"是谁初始化的这个项目"。
 > 对已初始化项目跑 `--append` / `--overwrite` 不需要 `-u`（身份已经在盘上）。
 
-> ⚠️ **已知限制（trellis CLI ≤ v0.5.19）**：CLI 还不支持 `type: skill` 模板——
-> `-t mcu-bootstrap` 会被静默降级为空模板（输出会看到 `Template type "skill"
-> is not supported yet (only "spec" is supported)`）。spec 装上了，但
-> `.codex/skills/`、`.claude/skills/`、`.agents/skills/` 下**不会**自动出现
-> `mcu-bootstrap/SKILL.md`。跑下面 **B3** 手工补一次；upstream 支持 skill
-> 之后这一步可以删。
+> ⚠️ **这里只放一个模板:`-t mcu-stm32-base`。** 不要在这条命令里再加第二个
+> `-t mcu-bootstrap`——有两个原因:
+>
+> 1. **`trellis init` 只认一个 `-t`。** 你传两个,它只保留最后一个、悄悄忽略前一个,
+>    结果你真正要的 base spec 根本装不上。
+> 2. **`mcu-bootstrap` 是「技能(skill)」,不是 spec**,而当前版本 trellis(≤ v0.5.19)
+>    还不会装技能,加了也会被跳过(会看到 `Template type "skill" is not supported yet`)。
+>
+> 所以:现在先用 `-t mcu-stm32-base` 把 spec 装好。技能 `mcu-bootstrap` 是**选装的**——
+> 想要的话到下面 **B3 步骤**单独补。(等 trellis 以后能装技能了,B3 就可以删掉。)
+
+**跑之前要你自己填的两个东西:**
+
+| 占位符 | 填什么 | 例子 |
+|---|---|---|
+| `<你的名字>` | 你的开发者身份(会写进项目) | 你的代号,如 `dev01` |
+| `<registry-url>` | 你在 **B1** 选的那个值 | `gh:mantaXray/trellis-mcu-templates` |
+
+选你的 AI 工具模式跑:
 
 ##### PowerShell
 
@@ -79,13 +113,13 @@
 cd <new-mcu-project>
 
 # 团队默认（Codex-only）
-trellis init -y -u <你的名字> --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r <registry-url>
 
 # 双轨（Claude planning + Codex codegen）
-trellis init -y -u <你的名字> --claude --codex -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --claude --codex -t mcu-stm32-base -r <registry-url>
 
 # Claude-only
-trellis init -y -u <你的名字> --claude -t mcu-stm32-base -t mcu-bootstrap -r <registry-url>
+trellis init -y -u <你的名字> --claude -t mcu-stm32-base -r <registry-url>
 ```
 
 ##### Bash
@@ -96,19 +130,16 @@ cd <new-mcu-project>
 # 团队默认（Codex-only）
 trellis init -y -u <你的名字> --codex \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 
 # 双轨
 trellis init -y -u <你的名字> --claude --codex \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 
 # Claude-only
 trellis init -y -u <你的名字> --claude \
   -t mcu-stm32-base \
-  -t mcu-bootstrap \
   -r <registry-url>
 ```
 
@@ -144,14 +175,32 @@ trellis init -y -u <你的名字> --claude \
 .agents/skills/mcu-bootstrap/SKILL.md       <- 手工 B3 copy（Codex 副产物目录）
 ```
 
-#### B3. 手工把 `mcu-bootstrap/SKILL.md` copy 到各 skill 目录
+#### B3. 手工补上 `mcu-bootstrap` 技能 *(选装)*
 
-上一节警告里那个 trellis-CLI 限制的 workaround。按你 shell 选一段，会把 `SKILL.md` 幂等地写到项目里存在的每个 `.{codex,claude,agents}/skills/` 下。
+> **这步是必须的吗?不是,选装。** 真正重要的是 B2 装的那个 spec——它是 AI 干活时
+> 读的知识库,单独装就能用。`mcu-bootstrap` 只是个**一次性的初始化助手**,帮你把
+> `trellis init` 自己写不了的项目根文件配好:写 `AGENTS.md` 托管块(记下本项目的
+> 协同模式 / MCU 系列 / 工具链)、合并 `.gitignore` 和 `svn:ignore`、建 `doc/`、
+> 注入版本宏、可选绑定 Git remote。
+>
+> - **可以跳过**:如果这些你打算自己手动配,或者用不上。
+> - **建议跑**:省事、配置统一,而且后续每个 AI agent 都能直接知道本项目的
+>   模式/系列/工具链,不用靠猜。
+>
+> 这个技能是**跑完即弃**的:跑完一次(`AGENTS.md` 里出现 `MCU-BOOTSTRAP:DONE` 标记)
+> 之后,日常开发就只靠 spec + 它生成的那些文件了,`SKILL.md` 这个文件本身后面用不到。
+
+这一步用来补上 B2 里说的、`trellis init` 装不了的 `mcu-bootstrap` 技能。下面的脚本会下载它的 `SKILL.md`,放进你 AI 工具的技能目录——`.codex/skills/`、`.claude/skills/` 或 `.agents/skills/`。
+
+按**你自己**的 shell 选一段:PowerShell **或** Bash,二选一,不要两段都跑。两段脚本都做到:
+
+- **只往项目里已经有的目录写。** 比如你 init 时只用了 `--codex`,那它只写 `.codex/skills/`,其他目录不碰。
+- **可以反复跑。** 再跑一次只是把同一个文件重新下载覆盖一遍,不会出错、不会重复堆叠。
 
 ##### PowerShell
 
 ```powershell
-# 源：GitHub raw（外部用户 / 有 Clash）
+# 源：GitHub raw
 $src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
 
 foreach ($base in ".codex", ".claude", ".agents") {
