@@ -14,6 +14,28 @@
 > - 你要在**新 MCU 项目里用这个模板** → 看下面「使用方法」一节，跑两步命令就能用
 > - 你要**接手维护本仓库** → 跳到 [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md)，顶部"Supervisor 模式"是新人入门
 
+## 快速开始
+
+复制粘贴,把 **`<...>`** 部分换成你自己的,就能用。每一步的详细说明见下面[使用方法](#使用方法)。
+
+**Path A —— 每台机器一次性**(已装的跳过)
+
+```bash
+npm install -g trellis @openai/codex   # Codex = 团队默认;Claude Code 单独装
+```
+
+> Codex 用户还需要一次性配个 hook 开关 —— 见下面 Path A 第 4 步。
+
+**Path B —— 每个新 MCU 项目一次**
+
+```bash
+cd <你的项目目录>
+trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trellis-mcu-templates
+```
+
+> 把 `<你的项目目录>`、`<你的名字>` 换掉。团队默认 `--codex`;用 Claude 换成
+> `--claude`,双轨用 `--claude --codex`。`mcu-bootstrap` 技能是选装的(Path B 的 B3 步)。
+
 ## 使用方法
 
 > 两条路径，选你那条，另一条跳过：
@@ -47,9 +69,8 @@
 
 | 来源 | Registry 值 | 适用 |
 |---|---|---|
-| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像；Windows + GFW 下需要 Clash 之类的代理 |
-| 私有 Git 镜像 | `http://<你的主机>/<org>/trellis-mcu-templates` | 团队内网服务器（Gitea 等），把 host 换成你们实际的 |
-| 本地 clone | `file:///D:/path/to/trellis-mcu-templates` | 离线，或想先在本地 meta-repo 改完测好再推 |
+| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像 |
+| 自建 GitLab | `https://<你的-gitlab-主机>/<org>/trellis-mcu-templates` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
 
 下文示例里 `<registry-url>` 就是你选的那个值的占位符。实际 URL 走团队通知，不写死在模板正文，避免服务迁移后所有示例批量失效。
 
@@ -76,6 +97,15 @@
 >
 > 所以:现在先用 `-t mcu-stm32-base` 把 spec 装好。技能 `mcu-bootstrap` 是**选装的**——
 > 想要的话到下面 **B3 步骤**单独补。(等 trellis 以后能装技能了,B3 就可以删掉。)
+
+**跑之前要你自己填的两个东西:**
+
+| 占位符 | 填什么 | 例子 |
+|---|---|---|
+| `<你的名字>` | 你的开发者身份(会写进项目) | 你的代号,如 `dev01` |
+| `<registry-url>` | 你在 **B1** 选的那个值 | `gh:mantaXray/trellis-mcu-templates` |
+
+选你的 AI 工具模式跑:
 
 ##### PowerShell
 
@@ -170,7 +200,7 @@ trellis init -y -u <你的名字> --claude \
 ##### PowerShell
 
 ```powershell
-# 源：GitHub raw（外部用户 / 有 Clash）
+# 源：GitHub raw
 $src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
 
 foreach ($base in ".codex", ".claude", ".agents") {

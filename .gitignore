@@ -12,3 +12,6 @@ Desktop.ini
 # Local trellis runtime (in case anyone trellis-inits inside this repo accidentally)
 .trellis/.runtime/
 .trellis/.backup-*/
+
+# Local-only notes (machine-specific, e.g. proxy setup) — never committed
+*.local.md
