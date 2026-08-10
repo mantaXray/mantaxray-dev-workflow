@@ -1,6 +1,11 @@
 # MCU Trellis Guides Index
 
 > Use this index for process and reasoning guides. Firmware implementation rules live under `../firmware/`.
+>
+> **Everything in this directory is the vendor-neutral process layer** — none of it depends on the MCU
+> family or toolchain, so it carries over unchanged to GD32, other Cortex-M parts, or a different vendor.
+> The silicon/toolchain layer and what to recheck when the chip changes are mapped in
+> [`../firmware/index.md`](../firmware/index.md).
 
 ## When To Read
 

@@ -171,12 +171,14 @@ trellis-mcu-templates/
 │   ├── bootstrap-checklist.md    #   AI 全不可用时的手工 fallback
 │   ├── pitfall-feedback-loop.md  #   坑点反哺 SOP
 │   ├── external-knowledge-base.md#   搭建外部知识库的指南
+│   ├── principles.md             #   原则清单：与领域/模型/harness 无关的那部分（个人框架种子）
 │   ├── trellis-compat.md         #   随 trellis 升级的流程（数据在 scripts/trellis-compat.json）
 │   └── CHANGELOG.md              #   (推荐) 跨项目影响的变更记录
 ├── scripts/
 │   ├── validate.py               # 仓库内部一致性检查器
 │   ├── trellis-compat.json       # 本仓库对 trellis 行为的全部断言（唯一数据源）
-│   └── check_trellis_compat.py   # 门禁：拿真实 trellis 验上面这些断言
+│   ├── check_trellis_compat.py   # 门禁：拿真实 trellis 验上面这些断言
+│   └── check_remote_sync.py      # 门禁：本地 + 三个 remote 的 main 是否一致
 └── .github/workflows/validate.yml# CI 配置（如果用 GitHub）
 ```
 
@@ -567,6 +569,21 @@ chmod +x .git/hooks/pre-push
 ```
 
 之后每次 `git push` 会自动跑 validator。挂了就推不上去。
+
+> **不要把 `check_remote_sync.py` 放进 pre-push hook。** 它要访问三个 remote，
+> 而私有镜像不挂 VPN 连不上、GitHub 不开代理连不上——**这两种情况都是常态**，
+> 放进 hook 会变成"网络不好就推不了代码"，最后一定被 `--no-verify` 绕过去，
+> 那这道门禁就等于不存在。它已经接在 `push-all.sh` 的推送之后（§2.1），
+> 任何时候也可以单独跑：
+>
+> ```bash
+> python scripts/check_remote_sync.py            # 比对 main
+> python scripts/check_remote_sync.py --branch <某分支>
+> ```
+>
+> **判据是"所有能连上的来源是否一致"，不是"能不能连上"**：连不上只报 WARN 不拦你，
+> 连上了却对不上才是 FAIL。它也把**本地**算作一个来源——促成这条门禁的那次事故，
+> 恰恰是三个 remote 彼此完全一致、而它们全都落后于本地。
 
 ### 6.4 CI（持续集成）
 

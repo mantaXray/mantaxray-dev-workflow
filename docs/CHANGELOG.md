@@ -2,6 +2,36 @@
 
 > 只记录**下游会感知到**的跨项目影响。一行一条，按日期倒序，前缀 `BREAKING:` / `ADD:` / `DEL:` / `FIX:`。BREAKING 必须附下游迁移命令。详细约定见 [`MAINTENANCE.md`](MAINTENANCE.md) §7.2。
 
+## 2026-08-10
+
+> 来源：一个 GD32L23x 项目的三周实践回流，外加 trellis 0.6.7 → 0.6.14 升级校准。
+> **本节含 `cd1f188` 的补记** —— 那次回流当时漏了 CHANGELOG。
+
+**下游需要知道的行为变化**
+
+- BREAKING: `firmware/version-control-git.md` §1/§2 的**双语提交模板已删除**（`摘要 / 关键变更 / 验证` + English 对照），换成结论式规范：标题写结论并带正确答案、标出执行方与环节、处置量化；正文按 `[阻断]/[重要]/[一般]` 分级写现象→根因→改法→实测证据，并要求写"确认无误的部分"与"做不到的部分"。新增 `tools` type（判据侧产物），`scope` 放开到 `review`/`task`/`spec`/`framework` 等。
+  - 依据：原模板在一个真实项目的 154 个 commit 里**使用次数为 0**，只有 5 条提到版本号。
+  - 下游迁移：**不改历史、不 amend**。已推的 commit 保持原样，下一条按新规范写即可。若项目在自己的 spec 里复制过旧模板，删掉那份改为引用 `version-control-git.md`。
+- BREAKING: 角色分界线由「代码 / 非代码」改为「**实现侧 / 判据侧**」，且**复核交叉、谁都不复核自己那一侧**（`cd1f188` 定的原则，本批补齐执行清单）。Claude 现在拥有 `tools/**` 门禁脚本与仿真平台模型且**不能改单元测试**；Codex 拥有产品代码与单元测试且**不能改门禁脚本与平台模型**，也**不得因为判据跑不通就改实现去迁就它**。
+  - 下游迁移：无需改文件。但 `.trellis/spec/` 里若有项目本地的分工描述，按新分界线核一遍；AI 会话里旧的"Claude 不写代码"口径需要更正。
+- ADD: 工作流新增 **Phase 2.5 交叉复核**，配套交接件 `implement.md`（执行计划正文）、`review-request.md`、`impl-report.md`、`review-report.md`（**复核方原文入库，请求方不许转述**）。同时明确 `.md` 是正文、`.jsonl` 是 context 清单，两者不可互替（对齐 trellis 0.6.14 自身约定）。
+- ADD: **单 agent 模式（Codex-only / Claude-only）的降级补偿**三条硬规则 —— 判据期望值必须来自实现之外、不许同相位既改实现又改判据、必须明写"本任务未经跨模型复核"。此前这两种模式对"判据独立于实现"没有任何交代。
+- ADD: 「AI 不得调用 AI」明确了边界 —— 禁的是**跨判据侧/实现侧的自动接力**，不禁同侧 sub-agent，也不禁 `trellis channel`。判定标准：这次交接是开发者按的，还是模型自己按的。
+- ADD: `guides/defect-log.md`（`cd1f188` 新增，本批补记）—— 缺陷记录的建法、字段、两条纪律（**修之前记**、**归属不能靠回忆**）与汇报口径。已挂进 `guides/index.md` 与 `task-process.md` 的 Finish Phase。
+- ADD: `firmware/version-control.md` 新增 §2 分支纪律（一任务一分支、归档即合并、`main` 只接收合并、`--ff-only`），并接到 trellis 原生字段 `task.py set-branch` / `set-base-branch`。**附一个静默坑**：`base_branch` 在建任务时自动盖章，解析不到 remote 时回退成当前分支——Git/SVN 双轨项目的 git 侧常无 remote，于是 PR 目标会被盖成特性分支自己。
+- ADD: `firmware/pitfalls.md` 新增 `PIT-SYNC-001/002/003`（改契约要同步核查代码 / 契约自相矛盾时不许动代码 / 交接件里对工具行为的断言必须核对过再写），并已登记进 `pitfalls-index.md` 的快速索引与症状入口。
+- ADD: `firmware/verification.md` 补两节（英文）—— 判据必须独立于实现（文档 / 外部工具 / 性质判据三种来源），以及**先证明门禁会失败、而且要走完整条链**（纯判据函数自检不够；样本要同时放违规、边界、合规）。
+- FIX: `firmware/version-control.md` 章节顺延后的编号断链 —— 子标题 `2.1~2.5` → `3.1~3.5`，§0 的包引用 `§1/§3/§4/§5` → `§1/§4/§5/§6`，`docs/bootstrap-checklist.md` 里 bump 规则的指向 `§2` → `§3`。**下游若在项目文档里引用过这些章节号，需同步更新。**
+- DOCS: spec 现在**明确标注两层** —— 硅/工具链层（换芯片必须逐条重核）与跨厂商流程层（换芯片直接适用）。分层对照见 `firmware/index.md`；`guides/` 整个目录属于流程层。模板 id 仍是 `mcu-stm32-base`（未改名、未拆分），但 `index.json` 的 name/description/tags 已改为反映两层结构并加 `gd32`。
+- DOCS: 现场实测数据（38 条用例漏 2 条 / 0 条、15 条缺陷分布）保留，但**前置说明局限**：单项目样本、对照组差异不止一条规则、只覆盖已跑起来的验证层。同时剥掉了现场日期。
+
+**registry / 维护侧**
+
+- ADD: **Gitee 镜像可作为 registry 使用** —— `-r https://gitee.com/manta-xray/trellis-mcu-templates`，国内访问显著快于 GitHub。必须完整 HTTPS URL，**没有 `gitee:` 简写**。（原理：trellis 把未知域名当自建实例，解析成 `https://<host>/<repo>.git` 直接 clone，不调厂商 API，所以 Gitee 不兼容 GitLab API 也能用。）
+- ADD: `scripts/trellis-compat.json` + `scripts/check_trellis_compat.py` —— 把本仓库对 trellis 行为的全部断言集中成唯一数据源，用真实 CLI 实测（约 3 秒、不联网；`--with-template` 会遍历 README 列出的每个镜像各装一遍）。**新增任何面向用户的、关于 trellis 行为的断言前，先在 JSON 里登记。** 流程见 `docs/trellis-compat.md`，维护步骤见 `MAINTENANCE.md` §2.6。
+- FIX: `scripts/push-all.sh` 里 gitee 的 SSH 回退地址跟上仓库改名（`trellis-templates` → `trellis-mcu-templates`）。
+- DOCS: 校准到 **trellis 0.6.14**（0.6.7 → 0.6.14 全部非破坏性，唯一 migration 属于 Pi Agent，与本模板无关）。README 的两条 caveat 复验仍成立：`trellis init` 只认一个 `-t`；registry 装不了 skill，`mcu-bootstrap` 仍需手工装。
+
 ## 2026-06-03
 
 - DOCS: 大重写 README.md / README.zh-CN.md「使用方法」一节，按用户身份分两条路径，把所有首次用户痛点一次性 spell out 在文档里，避免下游照旧 README 跑完一堆 silent 降级 / silent default：

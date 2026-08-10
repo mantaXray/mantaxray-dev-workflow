@@ -10,6 +10,17 @@ English | [中文](README.zh-CN.md)
 > Supports IAR Embedded Workbench for Arm, STM32CubeIDE+GCC, or any other
 > MCU toolchain on a per-project basis; the spec only encodes the generic
 > differences.
+>
+> The spec set has **two layers**: a silicon/toolchain layer (memory topology,
+> DMA and cache, Flash granularity, IAR/CubeMX project structure) that must be
+> rechecked when the part changes, and a **vendor-neutral process layer**
+> (role split and cross-review, criteria independent of implementation,
+> version control and commit rules, defect logging) that carries over
+> unchanged. The split is mapped in
+> [`specs/mcu-stm32-base/firmware/index.md`](specs/mcu-stm32-base/firmware/index.md).
+> The template id says `stm32` because that is where the silicon layer is
+> validated; GD32 and other STM32-alike parts reuse the process layer as is
+> and the silicon layer **only after checking the reference manual per item**.
 
 > **For external readers**: this repository is the Trellis template set
 > distilled from [mantaXray](https://github.com/mantaXray)'s team MCU firmware
@@ -86,7 +97,12 @@ Walk through this every time you start a new MCU project.
 | Source | Registry value | When to use |
 |---|---|---|
 | GitHub (public) | `gh:mantaXray/trellis-mcu-templates` | External users / public mirror. |
+| Gitee (public, China) | `https://gitee.com/manta-xray/trellis-mcu-templates` | Same content, much faster from mainland China. Full HTTPS URL — there is no `gitee:` shorthand. |
 | Self-hosted GitLab | `https://<your-gitlab-host>/<org>/trellis-mcu-templates` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
+
+> Gitee works because trellis resolves an unknown host to `https://<host>/<repo>.git` and clones it,
+> rather than calling a provider API — Gitee is not GitLab-API-compatible. Both mirrors are exercised
+> by `python scripts/check_trellis_compat.py --with-template`.
 
 Below, `<registry-url>` is the placeholder for whichever value you picked. The actual URL is communicated through team channels rather than hard-coded in the template body, so service migrations don't break every example at once.
 

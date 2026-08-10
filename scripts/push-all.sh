@@ -286,7 +286,16 @@ EOF
   fi
 fi
 
-# ----- 4. 总结 -----
+# ----- 4. main 一致性复核 -----
+# 推送成功 ≠ 三个 remote 一致：直推过某一个、或 GitHub PR 合了没同步回来，
+# 都会让另外两个静默落后，而下游是按 registry URL 拉的，落后的那个镜像发的是旧 spec。
+echo "==> 复核各 remote 的 main 是否一致"
+if ! python scripts/check_remote_sync.py; then
+  mark_failed "main-sync"
+fi
+echo ""
+
+# ----- 5. 总结 -----
 if [ ${#FAILED[@]} -eq 0 ]; then
   echo "==> 全部 remote 同步成功 ($(git rev-parse --short HEAD))"
   exit 0
@@ -311,7 +320,7 @@ for remote in "${FAILED[@]}"; do
       echo "    - 检查外网：ping gitee.com"
       echo "    - 重试：git push gitee $BRANCH"
       echo "    - 持续失败可改 SSH："
-      echo "        git remote set-url gitee git@gitee.com:manta-xray/trellis-templates.git"
+      echo "        git remote set-url gitee git@gitee.com:manta-xray/trellis-mcu-templates.git"
       ;;
     github*)
       echo "  [github / 国际个人]"
@@ -322,6 +331,12 @@ for remote in "${FAILED[@]}"; do
       echo "    4. CI 红了（看 PR 页面 Actions tab）"
       echo ""
       echo "    重试整个流程：bash scripts/push-all.sh"
+      ;;
+    main-sync)
+      echo "  [main 一致性]"
+      echo "    - 各 remote 的 main 对不上。上面已按 remote 列出该跑哪条命令"
+      echo "    - 单独复核：python scripts/check_remote_sync.py"
+      echo "    - 注意这条也会在「本地领先于所有 remote」时报——那说明有 commit 从没推出去过"
       ;;
     *)
       echo "  [$remote]"

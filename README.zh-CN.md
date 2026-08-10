@@ -7,6 +7,13 @@
 > MCU 固件项目的 Trellis 通用模板 registry。给 `trellis init --template ... --registry ...` 使用。
 >
 > 支持按项目实际选择 IAR Embedded Workbench for Arm、STM32CubeIDE+GCC 或其他 MCU 工具链；spec 内仅保留通用差异提示。
+>
+> 这套 spec **分两层**：**硅 / 工具链层**（内存拓扑、DMA 与 cache、Flash 粒度、IAR/CubeMX 工程结构）
+> 换芯片时必须逐条重核；**跨厂商流程层**（角色分工与交叉复核、判据独立于实现、版本控制与提交规范、
+> 缺陷记录）换芯片照样成立、直接可用。分层对照见
+> [`specs/mcu-stm32-base/firmware/index.md`](specs/mcu-stm32-base/firmware/index.md)。
+> 模板 id 里带 `stm32`，是因为**硅层是在 STM32 上验证的**；GD32 等同构芯片流程层原样复用，
+> 硅层则**必须逐条核对手册后再借用**——同构不等于处处同构。
 
 > **外部读者**：本仓库是 [mantaXray](https://github.com/mantaXray) 团队 MCU 固件实践沉淀出来的 Trellis 模板，开源（MIT）给同类需求的团队参考。示例工具链组合（IAR/CubeIDE 任选、Git+SVN 双轨、私有 Git 镜像 + GitHub/Gitee）按你实际情况调整；pitfall 知识库和 AI 协同规则可以直接复用。
 
@@ -70,7 +77,11 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 | 来源 | Registry 值 | 适用 |
 |---|---|---|
 | GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像 |
+| **Gitee（公开，国内）** | `https://gitee.com/manta-xray/trellis-mcu-templates` | 内容相同，**国内访问快得多**。必须写完整 HTTPS URL，没有 `gitee:` 简写 |
 | 自建 GitLab | `https://<你的-gitlab-主机>/<org>/trellis-mcu-templates` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
+
+> Gitee 能用是因为 trellis 把未知主机解析成 `https://<host>/<repo>.git` 直接 clone，而不是调厂商 API
+> ——Gitee 并不兼容 GitLab API。两个镜像都由 `python scripts/check_trellis_compat.py --with-template` 实测覆盖。
 
 下文示例里 `<registry-url>` 就是你选的那个值的占位符。实际 URL 走团队通知，不写死在模板正文，避免服务迁移后所有示例批量失效。
 

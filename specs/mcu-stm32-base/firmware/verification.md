@@ -17,10 +17,14 @@ whatever the implementation happens to do.
 | **External tool** | Checksums / CRCs computed by an independent script (e.g. Python) and written in as constants |
 | **Property** | "The same frame split at any boundary must parse identically" — a property judgment **does not need to know the right answer**, so it cannot be invalidated by implementation and test sharing an author |
 
-> Field data (2026-08): module A wrote implementation and tests together — cross-model review found
+> Field data — **one project, two modules, one week; treat it as an illustration, not a statistic**:
+> module A wrote implementation and tests together, and cross-model review found
 > **2 behaviour-affecting defects that all 38 green tests had missed**; one of them was explicitly
 > asserted as *correct* by a test, so the suite had frozen the bug into the baseline.
 > Module B applied the rule above — cross-model review found **0** implementation defects.
+> The two modules differ in more than this rule, so the comparison does not isolate its effect.
+> What it does show concretely: **a fully green suite is not evidence when the suite and the code
+> share an author.**
 
 ## Prove the Gate Fails — End to End, Not Just the Predicate
 
