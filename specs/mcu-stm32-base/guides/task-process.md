@@ -44,6 +44,10 @@ Before finishing:
 - Run the narrowest reliable verification and record output.
 - Check whether docs, source comments, version macros, or `.trellis/spec/` need updates.
 - Record new repeatable pitfalls locally first; feed back only generalized rules.
+- If the project keeps a defect log, re-check it: is every defect found during this task recorded,
+  is the introduced-by / found-by attribution what actually happened, and is the follow-up filled in?
+  See [`defect-log.md`](defect-log.md) — entries are written **when the defect is found, before it is
+  fixed**; this pass only verifies, it is not the place to reconstruct them from memory.
 - Separate AI-touched files from unrelated dirty files before commit.
 - If `.trellis/config.yaml` uses `session_auto_commit: false`, add session notes manually or through the project workflow before closing.
 

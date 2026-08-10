@@ -17,7 +17,7 @@ whatever the implementation happens to do.
 | **External tool** | Checksums / CRCs computed by an independent script (e.g. Python) and written in as constants |
 | **Property** | "The same frame split at any boundary must parse identically" — a property judgment **does not need to know the right answer**, so it cannot be invalidated by implementation and test sharing an author |
 
-> Field data (2026-08): module A wrote implementation and tests together — cross-model review found
+> Field data: on one project, module A wrote implementation and tests together — cross-model review found
 > **2 behaviour-affecting defects that all 38 green tests had missed**; one of them was explicitly
 > asserted as *correct* by a test, so the suite had frozen the bug into the baseline.
 > Module B applied the rule above — cross-model review found **0** implementation defects.

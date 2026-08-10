@@ -15,6 +15,7 @@
 | 大数组、SRAM/DTCM/AXI/SDRAM、map 文件 | `PIT-MEM-*` |
 | I2C/SPI 传感器、Flash、RTC/backup | `PIT-PERIPH-*` |
 | UI/display、日志、文件系统、持久化 | `PIT-UIFS-*` |
+| 改需求/设计/协议里的取值或位定义、批量整改评审意见、写交接给别人执行的计划 | `PIT-SYNC-*` |
 | 文档同步、spec 更新、项目坑点反哺 | `PIT-DOC-*` |
 
 ## 症状入口
@@ -32,6 +33,8 @@
 | 新功能运行一段时间后 watchdog reset | 长循环、任务心跳、阻塞 API，见 `PIT-RTOS-001` |
 | SVN 提交混入 AI/Trellis 或构建产物 | Git/SVN 边界和 `svn:ignore`，见 `PIT-REPO-001` |
 | 文档和代码越做越不一致 | 任务收尾缺少 spec/doc sync，见 `PIT-DOC-001` |
+| 契约改了但单测全绿 / 旧值被断言成正确 | 只改了文档没改代码，测试照旧实现写，见 `PIT-SYNC-001` |
+| 执行方照计划做却链接失败、或另起了一套构建路径 | 计划里对工具行为的断言没核实过，见 `PIT-SYNC-003` |
 
 ## 系列差异速查（F1 / F4 / H7）
 

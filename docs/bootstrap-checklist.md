@@ -290,7 +290,7 @@ STM32CubeIDE/GCC-style 项目常见路径：`User/App/Inc/define.h`。
 
 - 每个宏独立检测，已有则不改，缺哪个补哪个。
 - 日期用执行当天替换 `{{TODAY_YYYYMMDD}}`。
-- 详细 bump 规则见 `.trellis/spec/firmware/version-control.md` §2。
+- 详细 bump 规则见 `.trellis/spec/firmware/version-control.md` §3。
 
 ---
 

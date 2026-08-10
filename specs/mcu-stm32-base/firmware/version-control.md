@@ -10,11 +10,11 @@
 
 | 文件 | 角色 | 何时安装 |
 |---|---|---|
-| `version-control.md`（本文件）| 入口、共享规则、版本号管理、触发词 | 必装 |
+| `version-control.md`（本文件）| 入口、共享规则、分支纪律、版本号管理、触发词 | 必装 |
 | [`version-control-git.md`](version-control-git.md) | Git commit 标题/正文模板、AI/Trellis 路径规则、Git 历史改写 | 项目用 Git 时装 |
 | [`version-control-svn.md`](version-control-svn.md) | SVN 触发条件、log 模板、UTF-8 提交流程 | 项目用 SVN 主线时装 |
 
-启用哪条轨道由项目实际配置决定。Git + SVN 双装时本入口的 §1 / §3 / §4 / §5 同时引用两份包。
+启用哪条轨道由项目实际配置决定。Git + SVN 双装时本入口的 §1 / §4 / §5 / §6 同时引用两份包。
 
 ---
 
@@ -62,6 +62,8 @@
 - **`main` 只接收合并，不直接提交。** 合并完成后**第一件事是切到新的工作分支**，不要停在 `main` 上继续干活。
 
 **判据**：一个 PR 应当能在**一次专注时段内审完**。审不完说明该拆——拆的时机是任务规划时，不是提 PR 时。
+拆出来的子任务用 `task.py create --parent <parent-task-dir>`（或 `task.py add-subtask`）挂到父任务下，
+这样"为什么拆成这几块"留在仓库里，而不是只留在当时的对话里。
 
 **为什么**
 
@@ -71,9 +73,31 @@
 2. **回退粒度太粗。** 想只撤掉协议的某个改动做不到——它和固件改动在同一串历史里。
 3. **审核成本非线性上升。** 大量 commit 是同一份文档的反复迭代，**中间态早被后续覆盖**，逐条审等于审已经不存在的内容；而按净差异审又丢掉了"为什么这么改"。**两头不讨好正是攒批量的代价。**
 
-**一个易踩的坑**：部分任务管理命令（如归档）**会自动提交**。停在 `main` 上跑就会直接写主干、绕过 PR 流程。
-它不报错也不问你，而归档是收尾动作，人在心理上已经"这件事结束了"，恰恰最容易忘记自己站在哪个分支。
-**凡是会自动提交的命令，跑之前先看一眼 `git branch --show-current`。**
+**分支信息记在 task.json 里，不要只存在脑子里**
+
+Trellis 的 `task.json` 有 `branch`（本任务的工作分支）和 `base_branch`（PR 目标分支）两个字段，用对应命令写入：
+
+```bash
+python ./.trellis/scripts/task.py set-branch      <task-dir> feat/<task-slug>
+python ./.trellis/scripts/task.py set-base-branch <task-dir> main
+```
+
+两个字段含义**不要搞反**：`branch` 是"我在哪条分支上干"，`base_branch` 是"合回哪里"。
+
+**两个易踩的坑**
+
+1. **`base_branch` 是建任务时自动盖上去的，而且可能盖错。**
+   `task.py create` 会去解析仓库的**默认分支**来填 `base_branch`；**解析不到 remote 时，它回退成当前检出的分支**，
+   只打一行 warning 就继续。而 Git/SVN 双轨项目的 git 侧**经常没有配 remote**（见 §1），
+   于是「在特性分支上建下一个任务」会把那条特性分支自己盖成 PR 目标。
+   **对策**：建任务时站在 `main` 上；或建完立刻 `set-base-branch <task-dir> main` 显式覆盖；
+   或建任务时直接传 `--base-branch main`。收尾前核一眼 `task.json` 的这两个字段。
+
+2. **部分任务管理命令（如归档）会自动提交。** 停在 `main` 上跑就会直接写主干、绕过 PR 流程。
+   它不报错也不问你，而归档是收尾动作，人在心理上已经"这件事结束了"，恰恰最容易忘记自己站在哪个分支。
+   **凡是会自动提交的命令，跑之前先看一眼 `git branch --show-current`。**
+   （是否自动提交由 `.trellis/config.yaml` 的 `session_auto_commit` 控制；
+   想彻底关掉这个行为就设成 `false`，届时文件仍会写盘，只是不碰 git。）
 
 **例外**：探索性工作可以在一个分支里多次提交，但合并前要整理成能读的历史，或明确说明"本分支为一次性探索，不追求可二分"。
 
@@ -81,7 +105,7 @@
 
 ## 3. 版本号管理
 
-### 2.1 版本宏定义
+### 3.1 版本宏定义
 
 新项目应当按项目惯例在 `User/App/System/define.h`、`User/App/Inc/define.h` 或等价版本头中定义以下版本宏：
 
@@ -93,26 +117,26 @@
 
 > 命名按项目惯例：常见 IAR-style 项目用 `SOFTWARE_VERSION` / `SOFTWARE_VERSION_DATE`，部分 STM32CubeIDE/GCC-style 项目用 `VERSION` / `VERSION_DATE`。**全项目内保持一致即可**，不要混用。
 
-### 2.2 版本号语义层次
+### 3.2 版本号语义层次
 
 - **整体固件版本**：覆盖任何改变运行时行为的修改 —— 包括流程修改、bug 修复、refactor 引起的行为变化、寄存器映射变更
 - **算法核心版本**（若项目有此区分）：只在算法核心（拟合公式、阈值算法、信号处理核心）发生变化时 bump；纯流程修改 / 状态机调整 / 寄存器映射变更**不动**
 - **日期戳**：单纯记录当前版本对应的日历日期
 
-### 2.3 同一日期多次 bump
+### 3.3 同一日期多次 bump
 
 如果一天里有多次"改固件行为"的 commit：
 
 - 日期戳保持当天日期不变
 - 整体版本递增小版本：`v1.00.06` → `v1.00.07` → `v1.00.08`（或采用项目既有语义版本格式）
 
-### 2.4 仅文档 / Trellis / 重构（不改行为）的 commit
+### 3.4 仅文档 / Trellis / 重构（不改行为）的 commit
 
 - 所有版本宏**不动**
 - Commit 消息里明确写 `版本号：未变更` / `Version: unchanged` 并说明原因
 - 例：`docs: 更新设计说明` / `chore: 调整 .gitignore` / `refactor: 重命名变量（无行为变化）`
 
-### 2.5 文件头 Changelog 与版本号的关系
+### 3.5 文件头 Changelog 与版本号的关系
 
 版本宏所在文件（如 `define.h`）的**文件头 `Changelog` 不是 commit-by-commit 流水账**。当 commit 只是 bump 版本号时，文件头 Changelog 只写一句简要概述。详细 commit 历史在 Git / SVN log 里。
 
@@ -137,9 +161,11 @@
 
 ## 5. AI 助手协同（与 `guides/claude-codex-collaboration.md` 配合）
 
-- **Claude** 不修改 C/H 代码，因此 Claude 一般只做 `doc/` `.trellis/` 内文档 commit + push
-- **Codex** 负责实际的固件行为变更 commit，必须先 bump 版本宏
-- **Phase 3.4 commit（Trellis 工作流硬约束）**：实现验证完成后，由 main agent 驱动 `git commit`，**消息严格按 [`version-control-git.md`](version-control-git.md) §2 模板**
+- **Claude**（判据侧）不修改**产品** C/H 代码与单元测试，因此 Claude 的 commit 限于 `doc/`、`.trellis/`
+  以及**判据侧产物**（`tools/` 下的门禁脚本、仿真平台模型、golden vector）。判据侧改动**不 bump 版本宏**——
+  它不改变设备行为；但要在 commit 消息里写明改的是判据而非实现。
+- **Codex**（实现侧）负责实际的固件行为变更 commit，必须先 bump 版本宏
+- **Phase 3.4 commit（Trellis 工作流硬约束）**：实现验证完成后，由 main agent 驱动 `git commit`，**消息按 [`version-control-git.md`](version-control-git.md) §1/§2 写**——标题给结论，正文写清根因、实测证据、确认无误的部分与做不到的部分
 
 ---
 
