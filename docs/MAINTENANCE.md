@@ -171,6 +171,7 @@ trellis-mcu-templates/
 │   ├── bootstrap-checklist.md    #   AI 全不可用时的手工 fallback
 │   ├── pitfall-feedback-loop.md  #   坑点反哺 SOP
 │   ├── external-knowledge-base.md#   搭建外部知识库的指南
+│   ├── principles.md             #   原则清单：与领域/模型/harness 无关的那部分（个人框架种子）
 │   ├── trellis-compat.md         #   随 trellis 升级的流程（数据在 scripts/trellis-compat.json）
 │   └── CHANGELOG.md              #   (推荐) 跨项目影响的变更记录
 ├── scripts/
