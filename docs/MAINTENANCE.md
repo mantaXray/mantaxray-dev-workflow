@@ -171,9 +171,12 @@ trellis-mcu-templates/
 │   ├── bootstrap-checklist.md    #   AI 全不可用时的手工 fallback
 │   ├── pitfall-feedback-loop.md  #   坑点反哺 SOP
 │   ├── external-knowledge-base.md#   搭建外部知识库的指南
+│   ├── trellis-compat.md         #   随 trellis 升级的流程（数据在 scripts/trellis-compat.json）
 │   └── CHANGELOG.md              #   (推荐) 跨项目影响的变更记录
 ├── scripts/
-│   └── validate.py               # 一致性检查器
+│   ├── validate.py               # 仓库内部一致性检查器
+│   ├── trellis-compat.json       # 本仓库对 trellis 行为的全部断言（唯一数据源）
+│   └── check_trellis_compat.py   # 门禁：拿真实 trellis 验上面这些断言
 └── .github/workflows/validate.yml# CI 配置（如果用 GitHub）
 ```
 
@@ -309,9 +312,37 @@ python scripts/validate.py
 git commit -am "feat(skills): add mcu-release skill"
 ```
 
-### 2.6 Commit 信息规范（元仓库自身）
+### 2.6 trellis 发了新版本
 
-> 本节只约束**本元仓库**的 commit 格式。下游 MCU 项目走 `specs/mcu-stm32-base/firmware/version-control-git.md` §2 的双语模板（带版本号、验证段），那是另一套，**不要套用到这里**。
+完整流程见 [`trellis-compat.md`](trellis-compat.md)，摘要：
+
+```bash
+# 1. 升级 CLI（不要跟 0.7.0-beta）
+npm i -g @mindfoldhq/trellis@latest
+
+# 2. 读 upstream 的 migration manifest —— 不是读 commit log
+#    github.com/mindfold-ai/trellis → packages/cli/src/migrations/manifests/<version>.json
+#    从 trellis-compat.json 的 tested_against 到新版，每一份都过一遍
+#    只看 breaking / migrations / notes 三项
+
+# 3. 跑门禁
+python scripts/check_trellis_compat.py
+#    绿 → 一行文档都不用改，跳到第 5 步
+#    红 → 按 FAIL 里的 used_by 改文档，改完重跑
+
+# 4. 改完文档后，仍要跑仓库自身的一致性检查
+python scripts/validate.py
+
+# 5. 更新 trellis-compat.json 的 tested_against，连同文档改动一起提交
+git commit -am "chore(compat): verify templates against trellis 0.6.x"
+```
+
+> **新增任何面向用户的、关于 trellis 行为的断言时**（"这个命令会自动…"、"这版不支持…"），
+> 先在 `scripts/trellis-compat.json` 里登记，再写进文档。理由见 `PIT-SYNC-003`。
+
+### 2.7 Commit 信息规范（元仓库自身）
+
+> 本节只约束**本元仓库**的 commit 格式。下游 MCU 项目走 `specs/mcu-stm32-base/firmware/version-control-git.md` §2（结论式正文：分级条目、实测证据、确认无误的部分、做不到的部分、缺陷编号），那是另一套，**不要套用到这里**。
 
 **风格：Conventional Commits 标题 + Tpope 50/72 body 规则，英文。**
 
@@ -367,9 +398,9 @@ Cheat Sheet column without re-inferring from filesystem state.
 **不属于本元仓库 commit 的字段**（这些是下游 MCU 项目的，**不要**混进来）：
 
 - `版本号：` / `Version:`（元仓库没固件版本概念）
-- `验证`/`Verification` 段（元仓库的验证就是 `python scripts/validate.py PASS`，不值得占段；进 body 简述即可）
+- `[阻断]` / `[重要]` / `[一般]` 分级条目（元仓库没有跨模型复核那一层，改动也不分级）
+- 缺陷编号 `D-NNN` 关联（缺陷记录是下游项目的产物）
 - 中英文双语对照（仓库历史一直是英文，单维护者无需翻译）
-- `摘要 + 关键变更` 分段（这层分工对元仓库改动通常没区别）
 
 如果 commit 信息违反本规范、又已经推到三个 remote，**不要 `--amend` + force push** 改历史——力气大于收益，下个 commit 写对即可。
 
