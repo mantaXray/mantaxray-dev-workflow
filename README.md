@@ -30,7 +30,7 @@ English | [中文](README.zh-CN.md)
 > distilled from [mantaXray](https://github.com/mantaXray)'s team MCU firmware
 > practice, open-sourced under MIT for teams with similar needs. Adjust the
 > example toolchain combinations (IAR/CubeIDE either way, Git+SVN dual-track,
-> private Git mirror + GitHub/Gitee) to your situation; the pitfalls knowledge
+> GitHub + Gitee mirrors) to your situation; the pitfalls knowledge
 > base and AI collaboration rules are directly reusable.
 
 > **Who should read this?**

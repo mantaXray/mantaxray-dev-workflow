@@ -36,6 +36,15 @@
   （MCU 项目里会出现 `backend/` `frontend/`）。registry 连不上同样返回 0 且不建 spec 目录。
   **init 后请核 `.trellis/spec/` 里有没有 `firmware/`，不要信退出码。**
   已登记为断言并由门禁覆盖（门禁现在会显式识别这种 fallback，而不是只看「有没有生成 spec」）。
+- BREAKING: **移除公司内网 Gitea 镜像**（原 `origin`）。这是个人仓库，没有理由把它备份到公司服务器上；
+  异地备份由 GitHub + Gitee 两处承担。`origin` 现在指向 GitHub（原 `github` remote 改名）。
+  - 本地迁移：`git remote remove origin && git remote rename github origin`
+  - `push-all.sh` 相应改为「gitee 直推 + origin(GitHub) 走 PR」。
+- FIX: `docs/branch-protection-setup.md` **优先级整个反过来了**。原文写「内网 Gitea 优先级最高，
+  GitHub 在 free personal + private 下服务端保护基本不可用」——**仓库开源为 public 之后这条限制不存在了**，
+  Rulesets 正常强制生效（本仓库实测：强制 PR + `validate` CI 绿才能合并 + 禁止直推 main）。
+  现在 **GitHub 是唯一真正强制的闸门**，Gitee 是镜像。private + free personal 的那张限制表
+  作为历史备注保留，因为再建私有个人仓库时仍然适用。
 - ADD: `scripts/check_remote_sync.py` —— 比对本地与各远端的 `main`。
   **本地也算一个来源**：促成它的那次事故是三个远端彼此一致、而全部落后于本地。
   已接进 `push-all.sh` 推送之后。

@@ -206,14 +206,14 @@ python scripts/validate.py
 git add domains/mcu/pitfalls.md
 git commit -m "fix(pitfalls): clarify PIT-DMA-001 boundary"
 
-# 4. 推送到所有 remote（私有 Git 镜像 + Gitee + GitHub）
+# 4. 推送到所有 remote（GitHub + Gitee）
 bash scripts/push-all.sh
 ```
 
 **绝对不要在 validator 红的时候 push**。validator 红意味着仓库不自洽，下游 `trellis init` 拉到的内容会有问题。
 
 **关于 `scripts/push-all.sh`**：
-- **origin / gitee**：直接 push（这两个 remote 允许 owner force push）
+- **gitee**：直接 push（个人镜像，允许 force push）
 - **github (main 分支)**：自动 PR 流程——建 `auto/<short-sha>` feature branch → `gh pr create` → 等 CI → admin self-merge → 删 branch → sync 本地和其他 remote。需要 gh CLI 已认证；未认证时回退到打印手动 PR URL，让你网页点 merge 后再跑同步命令。
 - **github (非 main 分支)**：直接 push（Rulesets 只拦 main）
 - 单个 remote 失败不中断后续。任一失败给针对性修复建议（VPN / SSH / 代理 / gh auth 等）。
@@ -571,7 +571,7 @@ chmod +x .git/hooks/pre-push
 之后每次 `git push` 会自动跑 validator。挂了就推不上去。
 
 > **不要把 `check_remote_sync.py` 放进 pre-push hook。** 它要访问三个 remote，
-> 而私有镜像不挂 VPN 连不上、GitHub 不开代理连不上——**这两种情况都是常态**，
+> 而 GitHub 不开代理就连不上、Gitee 偶发抽风——**连不上是常态**，
 > 放进 hook 会变成"网络不好就推不了代码"，最后一定被 `--no-verify` 绕过去，
 > 那这道门禁就等于不存在。它已经接在 `push-all.sh` 的推送之后（§2.1），
 > 任何时候也可以单独跑：

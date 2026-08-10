@@ -4,8 +4,11 @@
 # 把当前分支推送到所有 mantaxray-dev-workflow remote。
 #
 # 行为差异：
-#   - origin (私有 Git 镜像) / gitee  → 直接 push（这些 remote 允许 Xray force push）
-#   - github                         → 走 PR 工作流（Rulesets 强制 PR + CI 绿 + 禁止直推 main）
+#   - gitee  → 直接 push（个人镜像，允许 force push）
+#   - origin → GitHub，走 PR 工作流（Rulesets 强制 PR + CI 绿 + 禁止直推 main）
+#
+# 公司内网 Gitea 已于 2026-08 移除：这是个人仓库，没有理由把它备份到公司服务器上。
+# 异地备份由 GitHub + Gitee 两处承担。
 #
 # GitHub PR 流程（在 main 分支上）：
 #   - 有 gh CLI 已认证 → 自动建 feature branch + gh pr create + 等 CI + admin self-merge + sync 本地
@@ -22,8 +25,8 @@ cd "$(dirname "$0")/.."
 
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 SHA="$(git rev-parse --short HEAD)"
-DIRECT_REMOTES=(origin gitee)
-GITHUB_REMOTE=github
+DIRECT_REMOTES=(gitee)
+GITHUB_REMOTE=origin
 GITHUB_REPO=mantaXray/mantaxray-dev-workflow
 PUSH_TIMEOUT_SECONDS="${PUSH_TIMEOUT_SECONDS:-30}"
 CHECK_DISCOVERY_TIMEOUT_SECONDS="${CHECK_DISCOVERY_TIMEOUT_SECONDS:-90}"
@@ -180,7 +183,7 @@ else
         echo ""
         echo "    merge 后跑下面命令同步本地和其他 remote："
         echo "       git fetch $GITHUB_REMOTE && git reset --hard $GITHUB_REMOTE/main"
-        echo "       git push origin main && git push gitee main"
+        echo "       git push gitee main"
         echo "       git push $GITHUB_REMOTE --delete $PR_BRANCH"
         echo ""
         mark_failed "$GITHUB_REMOTE(手动 PR 待 merge)"
@@ -308,13 +311,6 @@ echo ""
 
 for remote in "${FAILED[@]}"; do
   case "$remote" in
-    origin)
-      origin_url="$(git remote get-url origin 2>/dev/null || echo '<origin URL>')"
-      echo "  [origin / 私有 Git 镜像]"
-      echo "    - 检查 VPN / 私有网络连接"
-      echo "    - 确认 origin 可达：curl -I \"$origin_url\""
-      echo "    - 修好网络后重试：git push origin $BRANCH"
-      ;;
     gitee)
       echo "  [gitee / 国内个人]"
       echo "    - 检查外网：ping gitee.com"
@@ -322,8 +318,8 @@ for remote in "${FAILED[@]}"; do
       echo "    - 持续失败可改 SSH："
       echo "        git remote set-url gitee git@gitee.com:manta-xray/mantaxray-dev-workflow.git"
       ;;
-    github*)
-      echo "  [github / 国际个人]"
+    origin*|github*)
+      echo "  [origin / GitHub]"
       echo "    可能原因："
       echo "    1. Clash Verge 没开 / 代理端口不对（默认 7897）"
       echo "    2. gh CLI 未认证（跑 'gh auth login'）"

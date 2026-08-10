@@ -18,7 +18,7 @@
 > 源文件在 `principles/`、`domains/`、`bindings/` 下；`specs/` 全部由
 > `scripts/compose.py` 生成。**改源，不要改产物。**
 
-> **外部读者**：本仓库是 [mantaXray](https://github.com/mantaXray) 团队 MCU 固件实践沉淀出来的 Trellis 模板，开源（MIT）给同类需求的团队参考。示例工具链组合（IAR/CubeIDE 任选、Git+SVN 双轨、私有 Git 镜像 + GitHub/Gitee）按你实际情况调整；pitfall 知识库和 AI 协同规则可以直接复用。
+> **外部读者**：本仓库是 [mantaXray](https://github.com/mantaXray) 团队 MCU 固件实践沉淀出来的 Trellis 模板，开源（MIT）给同类需求的团队参考。示例工具链组合（IAR/CubeIDE 任选、Git+SVN 双轨、GitHub + Gitee 双镜像）按你实际情况调整；pitfall 知识库和 AI 协同规则可以直接复用。
 
 > **谁应该读这个文档？**
 > - 你要在**新 MCU 项目里用这个模板** → 看下面「使用方法」一节，跑两步命令就能用
@@ -244,7 +244,7 @@ for base in .codex .claude .agents; do
 done
 ```
 
-如果走私有 Git 镜像或本地 clone，把 `$src` / `src` 换成对应 raw URL 或本地路径，并用 `Copy-Item` / `cp` 替换 `Invoke-WebRequest` / `curl`。
+如果走内网 Git 服务或本地 clone，把 `$src` / `src` 换成对应 raw URL 或本地路径，并用 `Copy-Item` / `cp` 替换 `Invoke-WebRequest` / `curl`。
 
 #### B4. 在本项目批准 Codex hooks（仅 Codex 用户）
 
