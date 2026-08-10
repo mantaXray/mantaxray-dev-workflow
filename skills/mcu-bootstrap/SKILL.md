@@ -1,17 +1,17 @@
 ---
 name: mcu-bootstrap
-description: "After `trellis init -t mcu-stm32-base`, run this once to finish project-root configuration that trellis init cannot write itself: AGENTS.md append, .gitignore merge, doc/, version macros, svn:ignore merge, optional git remote. Recoverable and idempotent. Use when the user just initialized a new MCU firmware project from the mcu-stm32-base template, or says '跑一下 bootstrap' / 'mcu bootstrap' / 'finish init'."
+description: "After `trellis init -t mcu-base`, run this once to finish project-root configuration that trellis init cannot write itself: AGENTS.md append, .gitignore merge, doc/, version macros, svn:ignore merge, optional git remote. Recoverable and idempotent. Use when the user just initialized a new MCU firmware project from the mcu-base template, or says '跑一下 bootstrap' / 'mcu bootstrap' / 'finish init'."
 ---
 
 # MCU Project Bootstrap
 
-This skill finalizes a new MCU firmware project after `trellis init -t mcu-stm32-base -r <registry>`. `trellis init` copies the spec into `.trellis/spec/`; this skill writes project-root files that the template installer cannot safely create.
+This skill finalizes a new MCU firmware project after `trellis init -t mcu-base -r <registry>`. `trellis init` copies the spec into `.trellis/spec/`; this skill writes project-root files that the template installer cannot safely create.
 
 ## Trigger Conditions
 
 Invoke when:
 
-- User just ran `trellis init -t mcu-stm32-base -r ...` in a new MCU project
+- User just ran `trellis init -t mcu-base -r ...` in a new MCU project
 - User explicitly mentions this skill: `/mcu-bootstrap`, "跑 mcu-bootstrap", "用 mcu-bootstrap skill", "跑 bootstrap", "mcu 引导", "finish init"
 - User asks "把项目初始化收尾" / "配一下新项目"
 

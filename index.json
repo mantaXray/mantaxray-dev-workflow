@@ -2,11 +2,11 @@
   "version": 1,
   "templates": [
     {
-      "id": "mcu-stm32-base",
+      "id": "mcu-base",
       "type": "spec",
       "name": "MCU Base Spec (validated on STM32/GD32)",
       "description": "MCU firmware spec set in two layers. Vendor-neutral process layer: Claude/Codex role split with cross-review, judgment criteria independent of the implementation, gate reverse-testing, Git/SVN dual-track version control and commit rules, branch discipline, defect logging. Silicon/toolchain layer (validated on STM32, reusable on GD32 after per-item datasheet checks): memory placement, UART DMA and cache, Flash granularity, RTOS ownership, optional UI/storage, command contracts, and an MCU pitfalls knowledge base. Includes IAR Embedded Workbench and STM32CubeIDE/GCC notes.",
-      "path": "specs/mcu-stm32-base",
+      "path": "specs/mcu-base",
       "tags": [
         "mcu",
         "stm32",
@@ -23,7 +23,7 @@
       "id": "mcu-bootstrap",
       "type": "skill",
       "name": "MCU Project Bootstrap",
-      "description": "Recoverable interactive skill that finishes project-root configuration after `trellis init -t mcu-stm32-base`: AGENTS.md managed block, .gitignore merge, doc/, version macros, svn:ignore merge, optional git remote binding without push.",
+      "description": "Recoverable interactive skill that finishes project-root configuration after `trellis init -t mcu-base`: AGENTS.md managed block, .gitignore merge, doc/, version macros, svn:ignore merge, optional git remote binding without push.",
       "path": "skills/mcu-bootstrap",
       "tags": [
         "mcu",

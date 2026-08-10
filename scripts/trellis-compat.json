@@ -34,9 +34,9 @@
   "task_subcommands": {
     "_why": "`required` = referenced by shipped docs. `known` = full set observed at tested_against; growth is informational drift, disappearance is a break.",
     "used_by": [
-      "specs/mcu-stm32-base/guides/claude-codex-collaboration.md",
-      "specs/mcu-stm32-base/guides/task-process.md",
-      "specs/mcu-stm32-base/firmware/version-control.md",
+      "claude-codex-collaboration.md",
+      "task-process.md",
+      "domains/mcu/version-control.md",
       "docs/bootstrap-checklist.md"
     ],
     "required": ["create", "start", "current", "list", "archive", "add-context", "validate", "set-branch", "set-base-branch"],
@@ -49,13 +49,13 @@
 
   "task_json_fields": {
     "_why": "Fields the specs reason about (branch discipline, subtask decomposition, monorepo package).",
-    "used_by": ["specs/mcu-stm32-base/firmware/version-control.md", "specs/mcu-stm32-base/guides/task-process.md"],
+    "used_by": ["domains/mcu/version-control.md", "task-process.md"],
     "required": ["status", "branch", "base_branch", "pr_url", "parent", "children", "subtasks", "package", "scope", "dev_type", "meta", "worktree_path", "commit"]
   },
 
   "project_layout": {
     "_why": "Paths hard-coded in shipped docs and in the mcu-bootstrap skill.",
-    "used_by": ["specs/mcu-stm32-base/guides/claude-codex-collaboration.md", "skills/mcu-bootstrap"],
+    "used_by": ["claude-codex-collaboration.md", "skills/mcu-bootstrap"],
     "required": [
       ".trellis/config.yaml",
       ".trellis/workflow.md",
@@ -74,7 +74,7 @@
       "Git/SVN dual-track projects routinely have no git remote, so the fallback is the normal case there,",
       "and a task created on a feature branch silently gets that feature branch as its PR target."
     ],
-    "used_by": ["specs/mcu-stm32-base/firmware/version-control.md"],
+    "used_by": ["domains/mcu/version-control.md"],
     "expect_fallback_to_checked_out_branch": true,
     "expect_warning_substring": "base_branch"
   },
@@ -90,7 +90,7 @@
     ],
     "used_by": ["README.md", "README.zh-CN.md"],
     "mirrors": [
-      "gh:mantaXray/trellis-mcu-templates",
+      "gh:mantaXray/mantaxray-dev-workflow",
       "https://gitee.com/manta-xray/trellis-mcu-templates"
     ]
   },
@@ -99,7 +99,7 @@
     "_why": "README tells users to install the mcu-bootstrap skill by hand because `trellis init` only pulls `type: spec` entries from the registry. Checked only with --with-template (needs network).",
     "used_by": ["README.md", "README.zh-CN.md"],
     "skill_id": "mcu-bootstrap",
-    "spec_id": "mcu-stm32-base",
+    "spec_id": "mcu-base",
     "expect_skill_installed": false
   }
 }

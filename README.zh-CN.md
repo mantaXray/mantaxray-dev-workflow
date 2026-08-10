@@ -11,9 +11,12 @@
 > 这套 spec **分两层**：**硅 / 工具链层**（内存拓扑、DMA 与 cache、Flash 粒度、IAR/CubeMX 工程结构）
 > 换芯片时必须逐条重核；**跨厂商流程层**（角色分工与交叉复核、判据独立于实现、版本控制与提交规范、
 > 缺陷记录）换芯片照样成立、直接可用。分层对照见
-> [`specs/mcu-stm32-base/firmware/index.md`](specs/mcu-stm32-base/firmware/index.md)。
-> 模板 id 里带 `stm32`，是因为**硅层是在 STM32 上验证的**；GD32 等同构芯片流程层原样复用，
+> [`domains/mcu/index.md`](domains/mcu/index.md)。
+> 硅层是在 STM32 上验证的；GD32 等同构芯片流程层原样复用，
 > 硅层则**必须逐条核对手册后再借用**——同构不等于处处同构。
+>
+> 源文件在 `principles/`、`domains/`、`bindings/` 下；`specs/` 全部由
+> `scripts/compose.py` 生成。**改源，不要改产物。**
 
 > **外部读者**：本仓库是 [mantaXray](https://github.com/mantaXray) 团队 MCU 固件实践沉淀出来的 Trellis 模板，开源（MIT）给同类需求的团队参考。示例工具链组合（IAR/CubeIDE 任选、Git+SVN 双轨、私有 Git 镜像 + GitHub/Gitee）按你实际情况调整；pitfall 知识库和 AI 协同规则可以直接复用。
 
@@ -37,7 +40,7 @@ npm install -g trellis @openai/codex   # Codex = 团队默认;Claude Code 单独
 
 ```bash
 cd <你的项目目录>
-trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trellis-mcu-templates
+trellis init -y -u <你的名字> --codex -t mcu-base -r gh:mantaXray/mantaxray-dev-workflow
 ```
 
 > 把 `<你的项目目录>`、`<你的名字>` 换掉。团队默认 `--codex`;用 Claude 换成
@@ -76,7 +79,7 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 
 | 来源 | Registry 值 | 适用 |
 |---|---|---|
-| GitHub（公开） | `gh:mantaXray/trellis-mcu-templates` | 外部用户 / 公开镜像 |
+| GitHub（公开） | `gh:mantaXray/mantaxray-dev-workflow` | 外部用户 / 公开镜像 |
 | **Gitee（公开，国内）** | `https://gitee.com/manta-xray/trellis-mcu-templates` | 内容相同，**国内访问快得多**。必须写完整 HTTPS URL，没有 `gitee:` 简写 |
 | 自建 GitLab | `https://<你的-gitlab-主机>/<org>/trellis-mcu-templates` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
 
@@ -98,7 +101,7 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 > 系统用户名拼出一个默认值填进去，后面就分不清"是谁初始化的这个项目"。
 > 对已初始化项目跑 `--append` / `--overwrite` 不需要 `-u`（身份已经在盘上）。
 
-> ⚠️ **这里只放一个模板:`-t mcu-stm32-base`。** 不要在这条命令里再加第二个
+> ⚠️ **这里只放一个模板:`-t mcu-base`。** 不要在这条命令里再加第二个
 > `-t mcu-bootstrap`——有两个原因:
 >
 > 1. **`trellis init` 只认一个 `-t`。** 你传两个,它只保留最后一个、悄悄忽略前一个,
@@ -106,7 +109,7 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 > 2. **`mcu-bootstrap` 是「技能(skill)」,不是 spec**,而当前版本 trellis(≤ v0.5.19)
 >    还不会装技能,加了也会被跳过(会看到 `Template type "skill" is not supported yet`)。
 >
-> 所以:现在先用 `-t mcu-stm32-base` 把 spec 装好。技能 `mcu-bootstrap` 是**选装的**——
+> 所以:现在先用 `-t mcu-base` 把 spec 装好。技能 `mcu-bootstrap` 是**选装的**——
 > 想要的话到下面 **B3 步骤**单独补。(等 trellis 以后能装技能了,B3 就可以删掉。)
 
 **跑之前要你自己填的两个东西:**
@@ -114,7 +117,7 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 | 占位符 | 填什么 | 例子 |
 |---|---|---|
 | `<你的名字>` | 你的开发者身份(会写进项目) | 你的代号,如 `dev01` |
-| `<registry-url>` | 你在 **B1** 选的那个值 | `gh:mantaXray/trellis-mcu-templates` |
+| `<registry-url>` | 你在 **B1** 选的那个值 | `gh:mantaXray/mantaxray-dev-workflow` |
 
 选你的 AI 工具模式跑:
 
@@ -124,13 +127,13 @@ trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r gh:mantaXray/trel
 cd <new-mcu-project>
 
 # 团队默认（Codex-only）
-trellis init -y -u <你的名字> --codex -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <你的名字> --codex -t mcu-base -r <registry-url>
 
 # 双轨（Claude planning + Codex codegen）
-trellis init -y -u <你的名字> --claude --codex -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <你的名字> --claude --codex -t mcu-base -r <registry-url>
 
 # Claude-only
-trellis init -y -u <你的名字> --claude -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <你的名字> --claude -t mcu-base -r <registry-url>
 ```
 
 ##### Bash
@@ -140,24 +143,24 @@ cd <new-mcu-project>
 
 # 团队默认（Codex-only）
 trellis init -y -u <你的名字> --codex \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 
 # 双轨
 trellis init -y -u <你的名字> --claude --codex \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 
 # Claude-only
 trellis init -y -u <你的名字> --claude \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 ```
 
 完成后会出现：
 
 ```text
-.trellis/spec/                              <- 来自 mcu-stm32-base (type:spec)，平台无关
+.trellis/spec/                              <- 来自 mcu-base (type:spec)，平台无关
 ├── guides/
 │   ├── index.md                            # guide 总入口
 │   ├── claude-codex-collaboration.md       # 双轨/单轨协同规则
@@ -212,7 +215,7 @@ trellis init -y -u <你的名字> --claude \
 
 ```powershell
 # 源：GitHub raw
-$src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+$src = "https://raw.githubusercontent.com/mantaXray/mantaxray-dev-workflow/main/skills/mcu-bootstrap/SKILL.md"
 
 foreach ($base in ".codex", ".claude", ".agents") {
   if (Test-Path $base) {
@@ -225,7 +228,7 @@ foreach ($base in ".codex", ".claude", ".agents") {
 ##### Bash
 
 ```bash
-src="https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+src="https://raw.githubusercontent.com/mantaXray/mantaxray-dev-workflow/main/skills/mcu-bootstrap/SKILL.md"
 
 for base in .codex .claude .agents; do
   [ -d "$base" ] || continue
@@ -278,7 +281,7 @@ svn propget svn:ignore . 2>$null                                                
 只补新增文件，不覆盖已有项目特化 spec：
 
 ```powershell
-trellis init --append -t mcu-stm32-base -r <registry-url>
+trellis init --append -t mcu-base -r <registry-url>
 ```
 
 这适合把新增的 `firmware/pitfalls-index.md`、`firmware/pitfalls.md`、`firmware/index.md` 等文件补进已有 `.trellis`。
@@ -288,7 +291,7 @@ trellis init --append -t mcu-stm32-base -r <registry-url>
 强制覆盖只适合确认项目本地 spec 没有特化改动的情况：
 
 ```powershell
-trellis init --overwrite -t mcu-stm32-base -r <registry-url>
+trellis init --overwrite -t mcu-base -r <registry-url>
 ```
 
 ## Pitfall 知识库共享方式
@@ -302,7 +305,7 @@ trellis init --overwrite -t mcu-stm32-base -r <registry-url>
 - 外部知识库搭建方式：模板仓库 `docs/external-knowledge-base.md`（维护者文档）
 - mcu-bootstrap 手工 fallback：模板仓库 `docs/bootstrap-checklist.md`（AI 完全不可用时人工对照执行）
 
-反哺原则：先在项目本地记录，确认能抽象掉项目代号、寄存器编号、客户信息和一次性路径后，再合并到本仓库 `specs/mcu-stm32-base/firmware/pitfalls.md`。
+反哺原则：先在项目本地记录，确认能抽象掉项目代号、寄存器编号、客户信息和一次性路径后，再合并到本仓库 `domains/mcu/pitfalls.md`。
 
 ## Trellis 任务与会话约定
 
@@ -317,12 +320,12 @@ trellis init --overwrite -t mcu-stm32-base -r <registry-url>
 
 | ID | 类型 | 适用场景 |
 |---|---|---|
-| `mcu-stm32-base` | spec | 通用 MCU 固件 spec 套件（AI 协同 + 提交规范 + 编码规范 + pitfall 知识库） |
+| `mcu-base` | spec | 通用 MCU 固件 spec 套件（AI 协同 + 提交规范 + 编码规范 + pitfall 知识库） |
 | `mcu-bootstrap` | skill | trellis init 之后一键收尾（AGENTS / .gitignore / doc / svn:ignore / 版本宏 / git remote） |
 
 ## 兼容性约束
 
-- `mcu-bootstrap` 依赖 `mcu-stm32-base` 已安装
+- `mcu-bootstrap` 依赖 `mcu-base` 已安装
 - 目标平台：Windows PowerShell 优先，同时给 Bash fallback
 - 工具链：按项目实际选择 IAR Embedded Workbench for Arm、STM32CubeIDE+GCC 或其他构建方式
 - Bootstrap 不执行 `git push` 或 `svn commit`
