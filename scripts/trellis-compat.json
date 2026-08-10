@@ -1,0 +1,89 @@
+{
+  "_comment": [
+    "Single source of truth for every assertion this template set makes about trellis behaviour.",
+    "Prose lives in docs/trellis-compat.md; DATA lives here and nowhere else.",
+    "`used_by` records which shipped document depends on the assertion — when an assertion breaks,",
+    "that list is the exact set of files to fix. Add an entry here BEFORE writing the claim into a doc.",
+    "Checked by scripts/check_trellis_compat.py."
+  ],
+
+  "tested_against": "0.6.14",
+  "package": "@mindfoldhq/trellis",
+  "upstream": "https://github.com/mindfold-ai/trellis",
+  "manifests": "packages/cli/src/migrations/manifests/<version>.json",
+
+  "cli_commands": {
+    "_why": "Top-level commands referenced by shipped docs.",
+    "required": ["init", "update"],
+    "known": ["init", "update", "upgrade", "uninstall", "mem", "workflow", "platforms", "channel", "help"]
+  },
+
+  "init_flags": {
+    "_why": "Every flag that appears in a copy-paste command line in README.",
+    "used_by": ["README.md", "README.zh-CN.md", "docs/bootstrap-checklist.md"],
+    "required": ["-y, --yes", "-u, --user", "--claude", "--codex", "-t, --template", "-r, --registry"],
+    "known_extra": ["--workflow", "--workflow-source", "--monorepo", "--force", "--skip-existing"]
+  },
+
+  "init_template_is_singular": {
+    "_why": "README warns `trellis init` accepts only one -t and silently keeps the last one. If trellis ever accepts a list, that warning becomes wrong advice.",
+    "used_by": ["README.md", "README.zh-CN.md"],
+    "expect_help_signature": "-t, --template <name>"
+  },
+
+  "task_subcommands": {
+    "_why": "`required` = referenced by shipped docs. `known` = full set observed at tested_against; growth is informational drift, disappearance is a break.",
+    "used_by": [
+      "specs/mcu-stm32-base/guides/claude-codex-collaboration.md",
+      "specs/mcu-stm32-base/guides/task-process.md",
+      "specs/mcu-stm32-base/firmware/version-control.md",
+      "docs/bootstrap-checklist.md"
+    ],
+    "required": ["create", "start", "current", "list", "archive", "add-context", "validate", "set-branch", "set-base-branch"],
+    "known": [
+      "create", "add-context", "validate", "list-context", "start", "current", "finish",
+      "set-branch", "set-base-branch", "set-scope", "set-meta", "archive", "list",
+      "add-subtask", "remove-subtask", "list-archive"
+    ]
+  },
+
+  "task_json_fields": {
+    "_why": "Fields the specs reason about (branch discipline, subtask decomposition, monorepo package).",
+    "used_by": ["specs/mcu-stm32-base/firmware/version-control.md", "specs/mcu-stm32-base/guides/task-process.md"],
+    "required": ["status", "branch", "base_branch", "pr_url", "parent", "children", "subtasks", "package", "scope", "dev_type", "meta", "worktree_path", "commit"]
+  },
+
+  "project_layout": {
+    "_why": "Paths hard-coded in shipped docs and in the mcu-bootstrap skill.",
+    "used_by": ["specs/mcu-stm32-base/guides/claude-codex-collaboration.md", "skills/mcu-bootstrap"],
+    "required": [
+      ".trellis/config.yaml",
+      ".trellis/workflow.md",
+      ".trellis/scripts/task.py",
+      ".trellis/spec",
+      ".trellis/tasks",
+      ".trellis/workspace",
+      ".trellis/agents"
+    ]
+  },
+
+  "base_branch_stamping": {
+    "_why": [
+      "task.py create stamps base_branch (the PR target) by resolving the repo's DEFAULT branch.",
+      "With no resolvable remote it falls back to the CHECKED-OUT branch and only prints a warning.",
+      "Git/SVN dual-track projects routinely have no git remote, so the fallback is the normal case there,",
+      "and a task created on a feature branch silently gets that feature branch as its PR target."
+    ],
+    "used_by": ["specs/mcu-stm32-base/firmware/version-control.md"],
+    "expect_fallback_to_checked_out_branch": true,
+    "expect_warning_substring": "base_branch"
+  },
+
+  "registry_cannot_install_skills": {
+    "_why": "README tells users to install the mcu-bootstrap skill by hand because `trellis init` only pulls `type: spec` entries from the registry. Checked only with --with-template (needs network).",
+    "used_by": ["README.md", "README.zh-CN.md"],
+    "skill_id": "mcu-bootstrap",
+    "spec_id": "mcu-stm32-base",
+    "expect_skill_installed": false
+  }
+}

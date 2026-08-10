@@ -11,6 +11,7 @@
 | Adding helpers, constants, drivers, parsers, or repeated logic | [`firmware-reuse-guide.md`](firmware-reuse-guide.md) |
 | Creating PRD, research notes, implement/check context, or finishing a task | [`task-process.md`](task-process.md) |
 | Coordinating Claude/Codex or single-agent task/code phases | [`claude-codex-collaboration.md`](claude-codex-collaboration.md) |
+| Recording defects so "is AI-assisted development trustworthy" becomes checkable data | [`defect-log.md`](defect-log.md) |
 | Debugging by observed symptoms | [`debug-symptom-index.md`](debug-symptom-index.md) |
 
 > Bootstrap 流程、坑点反哺、外部知识库等模板维护文档不再随 spec 发到下游项目，移到了模板仓库 `docs/` 目录（仅维护者参考）。
