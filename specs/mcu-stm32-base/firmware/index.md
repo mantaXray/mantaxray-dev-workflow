@@ -2,6 +2,33 @@
 
 > MCU 固件任务开始前先读本入口。**默认只读 Tier 1 的 2 个文件**，其他全部按变更类型触发，不要一次性灌完整个 spec。
 
+## 这套 spec 分两层，换芯片时结论不一样
+
+模板 id 叫 `mcu-stm32-base`，但里面**只有一半内容是 STM32 专有的**。换芯片、换厂商时，
+两层的处置完全不同——**先分清你要改的是哪一层**：
+
+| 层 | 是什么 | 换芯片时 |
+|---|---|---|
+| **硅 / 工具链层** | 内存拓扑、DMA 与 cache、Flash 粒度与 ECC、外设寄存器、IAR/CubeMX 工程结构 | **必须逐条重核**，不能沿用 |
+| **跨厂商流程层** | 角色分工与交叉复核、判据独立于实现、版本控制与提交规范、缺陷记录、任务流程、契约同步坑点 | **直接适用**，与芯片无关 |
+
+按文件归属：
+
+| 层 | 文件 |
+|---|---|
+| 硅 / 工具链 | [`memory-placement.md`](memory-placement.md)、[`uart-dma-protocol.md`](uart-dma-protocol.md)、[`storage-persistence.md`](storage-persistence.md)、[`directory-structure.md`](directory-structure.md)、[`project-context.md`](project-context.md)、[`pitfalls.md`](pitfalls.md) 的 Cheat Sheet 与 `PIT-DMA/MEM/PERIPH/PROJ/UIFS-*` |
+| 跨厂商流程 | [`verification.md`](verification.md)、[`version-control.md`](version-control.md) 及其 git/svn 包、[`coding-standard.md`](coding-standard.md)、[`command-contracts.md`](command-contracts.md)、[`pitfalls.md`](pitfalls.md) 的 `PIT-SYNC/DOC-*`，以及 [`../guides/`](../guides/index.md) **全部** |
+
+### GD32 等 STM32 同构芯片
+
+流程层直接用。硅层**大部分可以借用，但必须逐条核对手册，不能按名字推断**——
+借用时把「依据是什么」写进注释或任务记录，方便后来人复验。
+
+> 一个实测教训：某 GD32L23x 项目在仿真里借用 STM32 的 UART 外设模型，
+> 选了名字最像的那个（F1 布局 `SR@0x00/DR@0x04`），而 GD32L23x 实际是**新 STM32 布局**
+> （`CTL0@0x00 ... STAT@0x1C/RDATA@0x24/TDATA@0x28`），驱动写控制寄存器会落到状态寄存器上。
+> 换成 F7/G0 布局的模型后实测才对上。**同构不等于处处同构：先查偏移和中断号，再选型。**
+
 ## Tier 1 — 任务开始必读（轻量，~70 行）
 
 | # | 文件 | 作用 |

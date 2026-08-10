@@ -311,7 +311,7 @@ for remote in "${FAILED[@]}"; do
       echo "    - 检查外网：ping gitee.com"
       echo "    - 重试：git push gitee $BRANCH"
       echo "    - 持续失败可改 SSH："
-      echo "        git remote set-url gitee git@gitee.com:manta-xray/trellis-templates.git"
+      echo "        git remote set-url gitee git@gitee.com:manta-xray/trellis-mcu-templates.git"
       ;;
     github*)
       echo "  [github / 国际个人]"

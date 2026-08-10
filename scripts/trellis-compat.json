@@ -79,6 +79,22 @@
     "expect_warning_substring": "base_branch"
   },
 
+  "unknown_host_registry_is_cloned": {
+    "_why": [
+      "README offers a Gitee mirror as a registry value. Gitee is NOT GitLab-API-compatible, so this",
+      "only works because trellis treats an unknown HTTPS host as a self-hosted instance and resolves it",
+      "to `https://<host>/<repo>.git` — a plain git clone, not a raw-file API call.",
+      "If trellis ever switches unknown hosts to an API-based fetch, the Gitee row silently breaks.",
+      "There is no `gitee:` shorthand; the full HTTPS URL is required.",
+      "Checked only with --with-template (needs network); the offline run cannot exercise a registry."
+    ],
+    "used_by": ["README.md", "README.zh-CN.md"],
+    "mirrors": [
+      "gh:mantaXray/trellis-mcu-templates",
+      "https://gitee.com/manta-xray/trellis-mcu-templates"
+    ]
+  },
+
   "registry_cannot_install_skills": {
     "_why": "README tells users to install the mcu-bootstrap skill by hand because `trellis init` only pulls `type: spec` entries from the registry. Checked only with --with-template (needs network).",
     "used_by": ["README.md", "README.zh-CN.md"],

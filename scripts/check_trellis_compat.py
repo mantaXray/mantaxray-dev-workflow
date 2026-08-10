@@ -75,21 +75,44 @@ def note_drift(observed: set[str], known: list[str], label: str) -> None:
 # Probe: scaffold a throwaway trellis project
 # ---------------------------------------------------------------------------
 
-def scaffold(tmp: Path, expect: dict, with_template: bool) -> Path:
-    project = tmp / "probe"
+def scaffold(tmp: Path, expect: dict, registry: str | None, name: str = "probe") -> Path:
+    project = tmp / name
     project.mkdir(parents=True)
     r = run(["git", "init", "-q"], cwd=project)
     if r.returncode != 0:
         die(f"git init failed: {r.stderr.strip()}")
 
     cmd = trellis_cmd() + ["init", "-y", "-u", "compat-probe", "--claude", "--codex"]
-    if with_template:
-        cmd += ["-t", expect["registry_cannot_install_skills"]["spec_id"],
-                "-r", "gh:mantaXray/trellis-mcu-templates"]
+    if registry:
+        cmd += ["-t", expect["registry_cannot_install_skills"]["spec_id"], "-r", registry]
     r = run(cmd, cwd=project)
     if r.returncode != 0:
         die(f"trellis init failed:\n{r.stdout}\n{r.stderr}")
     return project
+
+
+def check_mirrors(tmp: Path, expect: dict) -> None:
+    """Every registry URL the README offers must actually install the spec.
+
+    Gitee is not GitLab-API-compatible; it only works because trellis resolves an
+    unknown host to `https://<host>/<repo>.git` and clones it. That is a behaviour
+    claim, so it gets exercised rather than assumed.
+    """
+    spec = expect["unknown_host_registry_is_cloned"]
+    for i, mirror in enumerate(spec["mirrors"]):
+        try:
+            project = scaffold(tmp, expect, mirror, name=f"mirror{i}")
+        except SystemExit:
+            fail(f"unknown_host_registry_is_cloned: `trellis init -r {mirror}` failed\n"
+                 f"  depended on by: {', '.join(spec['used_by'])}")
+            continue
+        spec_dir = project / ".trellis" / "spec"
+        if not (spec_dir / "firmware").is_dir() or not (spec_dir / "guides").is_dir():
+            fail(f"unknown_host_registry_is_cloned: {mirror} installed but "
+                 f"firmware/ or guides/ is missing — partial or wrong download\n"
+                 f"  depended on by: {', '.join(spec['used_by'])}")
+        else:
+            print(f"  mirror ok: {mirror}")
 
 
 # ---------------------------------------------------------------------------
@@ -295,7 +318,8 @@ def main() -> int:
             print(f"  probing existing project: {project}")
         else:
             tmp_holder = tempfile.TemporaryDirectory()
-            project = scaffold(Path(tmp_holder.name), expect, args.with_template)
+            registry = expect["unknown_host_registry_is_cloned"]["mirrors"][0] if args.with_template else None
+            project = scaffold(Path(tmp_holder.name), expect, registry)
             print(f"  scaffolded probe: trellis init{' -t (registry)' if args.with_template else ''}")
 
         check_layout(project, expect)
@@ -305,6 +329,8 @@ def main() -> int:
             check_task_schema_and_base_branch(project, expect)
             if args.with_template:
                 check_skill_install(project, expect)
+                # Mirror 0 is already installed above; this re-checks it plus every other mirror.
+                check_mirrors(Path(tmp_holder.name), expect)
         else:
             warn("--project mode skips task creation, base_branch stamping and skill install "
                  "(they would mutate your repo); run without --project for full coverage")
