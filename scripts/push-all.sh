@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/push-all.sh
 #
-# 把当前分支推送到所有 trellis-mcu-templates remote。
+# 把当前分支推送到所有 mantaxray-dev-workflow remote。
 #
 # 行为差异：
 #   - origin (私有 Git 镜像) / gitee  → 直接 push（这些 remote 允许 Xray force push）
@@ -320,7 +320,7 @@ for remote in "${FAILED[@]}"; do
       echo "    - 检查外网：ping gitee.com"
       echo "    - 重试：git push gitee $BRANCH"
       echo "    - 持续失败可改 SSH："
-      echo "        git remote set-url gitee git@gitee.com:manta-xray/trellis-mcu-templates.git"
+      echo "        git remote set-url gitee git@gitee.com:manta-xray/mantaxray-dev-workflow.git"
       ;;
     github*)
       echo "  [github / 国际个人]"

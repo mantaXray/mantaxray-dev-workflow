@@ -91,8 +91,23 @@
     "used_by": ["README.md", "README.zh-CN.md"],
     "mirrors": [
       "gh:mantaXray/mantaxray-dev-workflow",
-      "https://gitee.com/manta-xray/trellis-mcu-templates"
+      "https://gitee.com/manta-xray/mantaxray-dev-workflow"
     ]
+  },
+
+  "template_not_found_is_silent": {
+    "_why": [
+      "`trellis init -t <typo>` prints `Template \"<id>\" not found`, then falls back to the",
+      "built-in fullstack spec (backend/ + frontend/) and STILL EXITS 0. A typo'd template id",
+      "leaves a web-app spec sitting in an MCU project with no non-zero exit anywhere.",
+      "Registry fetch failures behave the same way: `Could not reach registry index`, exit 0,",
+      "no spec directory at all. Anything scripting `trellis init` must check the tree, not $?.",
+      "This is why the mirror check asserts firmware/ is present AND backend/ is absent —",
+      "checking only for 'some spec appeared' would pass on the fallback."
+    ],
+    "used_by": ["README.md", "README.zh-CN.md", "docs/bootstrap-checklist.md"],
+    "fallback_markers": ["backend", "frontend"],
+    "expect_exit_code_on_missing_template": 0
   },
 
   "registry_cannot_install_skills": {

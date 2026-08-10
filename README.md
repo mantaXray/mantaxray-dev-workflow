@@ -2,7 +2,7 @@ English | [中文](README.zh-CN.md)
 
 ---
 
-# trellis-mcu-templates
+# mantaxray-dev-workflow
 
 > Trellis template registry for MCU firmware projects. Designed for
 > `trellis init --template ... --registry ...`.
@@ -101,8 +101,8 @@ Walk through this every time you start a new MCU project.
 | Source | Registry value | When to use |
 |---|---|---|
 | GitHub (public) | `gh:mantaXray/mantaxray-dev-workflow` | External users / public mirror. |
-| Gitee (public, China) | `https://gitee.com/manta-xray/trellis-mcu-templates` | Same content, much faster from mainland China. Full HTTPS URL — there is no `gitee:` shorthand. |
-| Self-hosted GitLab | `https://<your-gitlab-host>/<org>/trellis-mcu-templates` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
+| Gitee (public, China) | `https://gitee.com/manta-xray/mantaxray-dev-workflow` | Same content, much faster from mainland China. Full HTTPS URL — there is no `gitee:` shorthand. |
+| Self-hosted GitLab | `https://<your-gitlab-host>/<org>/mantaxray-dev-workflow` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
 
 > Gitee works because trellis resolves an unknown host to `https://<host>/<repo>.git` and clones it,
 > rather than calling a provider API — Gitee is not GitLab-API-compatible. Both mirrors are exercised
@@ -131,13 +131,23 @@ Below, `<registry-url>` is the placeholder for whichever value you picked. The a
 > 1. **`trellis init` accepts only one `-t`.** If you pass two, it keeps just the
 >    last one and silently ignores the first — so the base spec would never get
 >    installed.
-> 2. **`mcu-bootstrap` is a *skill*, not a spec**, and this version of trellis
->    (≤ v0.5.19) can't install skills yet — it would just be skipped (you'd see
->    `Template type "skill" is not supported yet`).
+> 2. **`mcu-bootstrap` is a *skill*, not a spec**, and trellis still cannot install
+>    skills from a registry — it would just be skipped. Re-verified against
+>    trellis 0.6.14 by `scripts/check_trellis_compat.py --with-template`, which
+>    asserts the skill is *not* installed; when that assertion starts failing,
+>    B3 below can go away.
 >
 > So install the spec now with `-t mcu-base`. The `mcu-bootstrap` skill is
 > **optional** — add it separately in **step B3** below if you want it. (Once
 > trellis can install skills, B3 goes away.)
+
+> ⚠️ **`trellis init` exits 0 even when the template is not found.** A typo in `-t`
+> prints `Template "<id>" not found` on stdout and then installs the built-in
+> **fullstack** spec instead — you end up with `backend/` and `frontend/` in an MCU
+> project and a zero exit code. A registry that cannot be reached behaves the same
+> way: an error line, exit 0, and no `.trellis/spec/` at all. **After init, look at
+> `.trellis/spec/` and confirm you see `firmware/` — do not trust the exit code**,
+> and do not script `trellis init` on `$?` alone.
 
 **Two things to fill in before you run:**
 

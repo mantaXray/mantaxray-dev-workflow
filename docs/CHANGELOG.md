@@ -2,6 +2,50 @@
 
 > 只记录**下游会感知到**的跨项目影响。一行一条，按日期倒序，前缀 `BREAKING:` / `ADD:` / `DEL:` / `FIX:`。BREAKING 必须附下游迁移命令。详细约定见 [`MAINTENANCE.md`](MAINTENANCE.md) §7.2。
 
+## 2026-08-10 · 重组（第二批）
+
+> 仓库更名并按层重组：`trellis-mcu-templates` → **`mantaxray-dev-workflow`**。
+> MCU 从「整个仓库」降级为「一个领域」，原则层独立出来，可安装模板改为生成而非手写。
+
+- BREAKING: **仓库改名**。三处远端都已改名，registry URL 随之变化：
+  | 来源 | 新值 |
+  |---|---|
+  | GitHub | `gh:mantaXray/mantaxray-dev-workflow` |
+  | Gitee（国内快） | `https://gitee.com/manta-xray/mantaxray-dev-workflow` |
+  - 下游迁移：新项目直接用新 URL。**已 init 的项目**若 `.trellis/config.yaml` 里有 `registry:` 段
+    （trellis ≥ 0.6.14 才有），把 `source` 改成新值；0.6.5/0.6.7 建的项目没有这一段，不受影响。
+  - GitHub/Gitee 的改名重定向暂时有效，但**不要依赖它**。
+- BREAKING: **模板 id `mcu-stm32-base` → `mcu-base`**。理由：硅层确实在 STM32 上验证，
+  但整个 bundle 里约一半内容从不依赖芯片系列，而这批 GD32 回流几乎全落在那一半里；
+  名字把不该锁的东西锁住了。
+  - 下游迁移：`trellis init` 命令里 `-t mcu-stm32-base` 改成 `-t mcu-base`；
+    有 `registry:` 段的项目同步改 `template:` 字段。
+  - ⚠️ **不改会静默出错**：见下面那条 `trellis init` 的退出码问题。
+- BREAKING: **`.trellis/spec/` 的内容布局不变**（仍是 `firmware/` + `guides/`，文件名全部不变）。
+  这是刻意的——spec 之间的相对链接和已安装项目都不会断。**只有 registry URL 和模板 id 变了。**
+- ADD: **源按层重组，`specs/` 改为生成物**：
+  - `principles/` —— 与领域/模型/harness 无关的原则（判据独立性、提交规范、缺陷记录、复用与跨层思考）
+  - `domains/mcu/` —— 硅层与工具链
+  - `bindings/trellis/` —— 任务与阶段机制
+  - `compose.json` 是唯一映射表，`scripts/compose.py` 生成 `specs/`，
+    `scripts/validate.py` 断言「提交的 == 重新合成的」。**改源，不要改产物。**
+  - 为什么要生成：`trellis init` 只认一个 `-t`，每个可安装模板必须自包含原则+领域；
+    手工复制就是在仓库内部重造副本增殖。
+- ADD: **实测发现并记录了一个静默失败**——**`trellis init` 找不到模板时仍返回 0**，
+  只在 stdout 打一行 `Template "<id>" not found`，然后**装上内置的 fullstack spec**
+  （MCU 项目里会出现 `backend/` `frontend/`）。registry 连不上同样返回 0 且不建 spec 目录。
+  **init 后请核 `.trellis/spec/` 里有没有 `firmware/`，不要信退出码。**
+  已登记为断言并由门禁覆盖（门禁现在会显式识别这种 fallback，而不是只看「有没有生成 spec」）。
+- ADD: `scripts/check_remote_sync.py` —— 比对本地与各远端的 `main`。
+  **本地也算一个来源**：促成它的那次事故是三个远端彼此一致、而全部落后于本地。
+  已接进 `push-all.sh` 推送之后。
+- ADD: `docs/principles.md` —— 15 条原则分六组，每条带失败模式、MCU 实例化与博客实例化。
+  含新增的**节奏与承诺组**（P-11~P-15：上层只写判断数字聚合生成、WIP 上限与「本周不碰」清单、
+  时间盒总量封顶、隐形工作可见、顺延计次）。
+- FIX: README 里「trellis ≤ v0.5.19 装不了 skill」的版本说法过期。已对 0.6.14 复验：
+  **仍然装不了**，`mcu-bootstrap` 依旧需要手工装（B3 步骤），并由门禁断言覆盖——
+  哪天断言开始失败，B3 就能删了。
+
 ## 2026-08-10
 
 > 来源：一个 GD32L23x 项目的三周实践回流，外加 trellis 0.6.7 → 0.6.14 升级校准。

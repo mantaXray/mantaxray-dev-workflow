@@ -1,4 +1,4 @@
-# trellis-mcu-templates 维护手册
+# mantaxray-dev-workflow 维护手册
 
 > 本文档同时给两类读者看：
 > - **你**（人类 supervisor）——看顶部「Supervisor 模式」一节就够了，知道怎么喊 AI 干活
@@ -123,7 +123,7 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 
 ## 0. 这是什么仓库
 
-**trellis-mcu-templates** 是一个 Trellis 模板 registry，专门给 MCU 固件项目用。下游项目通过：
+**mantaxray-dev-workflow** 是一个 Trellis 模板 registry，专门给 MCU 固件项目用。下游项目通过：
 
 ```bash
 trellis init -t mcu-base -r <registry-url>
@@ -150,7 +150,7 @@ trellis init -t mcu-base -r <registry-url>
 ## 1. 仓库目录结构
 
 ```
-trellis-mcu-templates/
+mantaxray-dev-workflow/
 ├── index.json                    # 模板清单，trellis 用这个发现可装的模板
 ├── README.md                     # 给下游用户看的入门
 ├── specs/                        # ← trellis init 会装到下游 .trellis/spec/

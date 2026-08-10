@@ -2,7 +2,7 @@
 
 ---
 
-# trellis-mcu-templates
+# mantaxray-dev-workflow
 
 > MCU 固件项目的 Trellis 通用模板 registry。给 `trellis init --template ... --registry ...` 使用。
 >
@@ -80,8 +80,8 @@ trellis init -y -u <你的名字> --codex -t mcu-base -r gh:mantaXray/mantaxray-
 | 来源 | Registry 值 | 适用 |
 |---|---|---|
 | GitHub（公开） | `gh:mantaXray/mantaxray-dev-workflow` | 外部用户 / 公开镜像 |
-| **Gitee（公开，国内）** | `https://gitee.com/manta-xray/trellis-mcu-templates` | 内容相同，**国内访问快得多**。必须写完整 HTTPS URL，没有 `gitee:` 简写 |
-| 自建 GitLab | `https://<你的-gitlab-主机>/<org>/trellis-mcu-templates` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
+| **Gitee（公开，国内）** | `https://gitee.com/manta-xray/mantaxray-dev-workflow` | 内容相同，**国内访问快得多**。必须写完整 HTTPS URL，没有 `gitee:` 简写 |
+| 自建 GitLab | `https://<你的-gitlab-主机>/<org>/mantaxray-dev-workflow` | 团队内网服务器。任何未知 HTTPS 主机都会被当成 GitLab 解析;SSH(`git@host:org/repo`)也行 |
 
 > Gitee 能用是因为 trellis 把未知主机解析成 `https://<host>/<repo>.git` 直接 clone，而不是调厂商 API
 > ——Gitee 并不兼容 GitLab API。两个镜像都由 `python scripts/check_trellis_compat.py --with-template` 实测覆盖。
@@ -106,11 +106,18 @@ trellis init -y -u <你的名字> --codex -t mcu-base -r gh:mantaXray/mantaxray-
 >
 > 1. **`trellis init` 只认一个 `-t`。** 你传两个,它只保留最后一个、悄悄忽略前一个,
 >    结果你真正要的 base spec 根本装不上。
-> 2. **`mcu-bootstrap` 是「技能(skill)」,不是 spec**,而当前版本 trellis(≤ v0.5.19)
->    还不会装技能,加了也会被跳过(会看到 `Template type "skill" is not supported yet`)。
+> 2. **`mcu-bootstrap` 是「技能(skill)」,不是 spec**,而 trellis 至今仍不能从 registry 装技能,
+>    加了也会被跳过。这条已对 trellis 0.6.14 复验,由 `scripts/check_trellis_compat.py --with-template`
+>    断言「技能未被安装」;哪天这条断言开始失败,下面 B3 就可以删了。
 >
 > 所以:现在先用 `-t mcu-base` 把 spec 装好。技能 `mcu-bootstrap` 是**选装的**——
 > 想要的话到下面 **B3 步骤**单独补。(等 trellis 以后能装技能了,B3 就可以删掉。)
+
+> ⚠️ **`trellis init` 找不到模板时照样返回 0。** `-t` 打错字，它只在 stdout 上打一行
+> `Template "<id>" not found`，然后**装上内置的 fullstack spec**——你的 MCU 项目里会出现
+> `backend/` 和 `frontend/`，而退出码是 0。registry 连不上也一样：一行错误、退出码 0、
+> `.trellis/spec/` 压根没建。**init 跑完请看一眼 `.trellis/spec/` 里有没有 `firmware/`，
+> 不要信退出码**，更不要拿 `$?` 去写自动化脚本。
 
 **跑之前要你自己填的两个东西:**
 
