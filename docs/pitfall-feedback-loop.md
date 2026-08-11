@@ -42,7 +42,7 @@ domains/mcu/pitfalls-<category>.md   # 单分类 >10 条时的拆分文件（按
 1. 在项目本地记录原始事实和修复过程。
 2. 抽象成一句可执行规则，放到项目 `.trellis/spec/firmware/pitfalls.md`。
 3. 任务收尾时判断是否通用。
-4. 回到模板仓库 `D:\00_Work\00_trellis-templates`，把通用条目加入 `domains/mcu/pitfalls.md`。
+4. 回到本模板仓库（`mantaxray-dev-workflow` 的本地 clone），把通用条目加入 `domains/mcu/pitfalls.md`。
 5. 如果某分类超过 10 条，把该分类拆到 `domains/mcu/pitfalls-<category>.md` 同级文件，并更新核心 `pitfalls.md` 中的章节链接；否则保持在核心 `pitfalls.md`。
 6. 更新 `pitfalls-index.md` 和必要 README。
 7. 其他已有项目用 `trellis init --append -t mcu-base -r <registry>` 补新增文件；已有同名 spec 文件时手动 diff/merge。
