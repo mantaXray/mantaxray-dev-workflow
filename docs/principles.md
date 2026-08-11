@@ -15,7 +15,7 @@
 三个用途，按重要性排：
 
 1. **判定一条规则属于哪一层。** 对得上原则 → 个人框架；对不上但确实有用 → 领域知识或产品特化。
-2. **收敛已经发生的分叉。** `<downstream-mcu-framework-repo>` 与本仓库有 5 个同名文件已分叉
+2. **收敛已经发生的分叉。** 某个下游 MCU 框架仓库与本仓库有 5 个同名文件已分叉
    （`verification.md` 417 行 vs 141 行等）。**收敛方式不是合并成一份**，而是
    同一条原则、两种表达：个人框架写「判据侧 / 实现侧」，公司框架实例化成「Claude / Codex」。
 3. **给公司框架一道准入门槛。** 公司框架「稳定易用」，准入应当**比个人框架高**：
@@ -360,15 +360,18 @@ golden vector **也是代码**，但它们是用来判实现对不对的，必�
 
 | 位置 | 行数 |
 |---|---|
-| `<downstream-web-repo>/.trellis/spec/frontend/commit-convention.md` | 102 |
-| `<downstream-mcu-framework-repo>/.trellis/spec/firmware/version-control.md` | 364 |
+| 某前端站点仓库的 `.trellis/spec/frontend/commit-convention.md` | 102 |
+| 某 MCU 框架仓库的 `.trellis/spec/firmware/version-control.md` | 364 |
 | 本仓库 `.../version-control-git.md` | 135 |
-| `<downstream-service-repo>` 的 `.trellis/spec/` | 待核 |
+| 某服务端仓库的 `.trellis/spec/` | 待核 |
 
-同类还有：`<downstream-mcu-framework-repo>` 与本仓库 5 个同名文件分叉（`verification.md` 417 行 vs 141 行等）；
-`<downstream-web-repo>` 的 `code-reuse-thinking-guide.md` / `cross-layer-thinking-guide.md`
+同类还有：那个 MCU 框架仓库与本仓库有 5 个同名文件分叉（`verification.md` 417 行 vs 141 行等）；
+前端站点仓库的 `code-reuse-thinking-guide.md` / `cross-layer-thinking-guide.md`
 其实是本仓库两份 `firmware-*-guide.md` 的前端方言版——**两边独立演化出了同一个概念，
 这本身就是它们属于原则层的证据**。
+
+> 本仓库开源，所以这里只写"某某类型的仓库"。**具体仓库名与路径清单在 `docs/PRD.local.md`**
+> （本地文件，`.gitignore` 已排除）。论证靠的是行数和分叉事实，不靠仓库叫什么。
 
 按本文的规则，公司层与个人层**应当不同**，但方式是「原则 + 实例化」，
 而不是平行手写的全量副本；同一层内部的重复则由 compose 生成消除。
@@ -381,7 +384,7 @@ golden vector **也是代码**，但它们是用来判实现对不对的，必�
    **用生成代替手抄，副本增殖的根才断得掉**。
 2. **收敛那 5 个分叉文件**：对得上原则 → 改成实例化表达；产品特化 → 留在公司框架；
    **还没验证过的 → 退回个人层继续试**。
-3. **抽 `domains/web/` 与 `domains/service/`**：素材已经存在于 `<downstream-web-repo>`
-   和 `<downstream-service-repo>` 的 spec 里，不用凭空造。
+3. **抽 `domains/web/` 与 `domains/service/`**：素材已经存在于已有的前端站点
+   和服务端项目 spec 里，不用凭空造。
 4. **GD32 三周产出去敏后归集进知识库**——公司层的准入门槛靠证据撑着。
 5. 用第 7 节的映射法定期复核本清单：**映射不过去的条目就该降级成领域知识**。

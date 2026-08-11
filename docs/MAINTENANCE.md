@@ -168,6 +168,7 @@ mantaxray-dev-workflow/
 │   └── doc-readme.md
 ├── docs/                         # ← 仅维护者文档，不发下游
 │   ├── MAINTENANCE.md            #   本文件
+│   ├── PRD.md                    #   一页看清：目标 / 范围 / 现状 / 下一步
 │   ├── bootstrap-checklist.md    #   AI 全不可用时的手工 fallback
 │   ├── pitfall-feedback-loop.md  #   坑点反哺 SOP
 │   ├── external-knowledge-base.md#   搭建外部知识库的指南
@@ -669,6 +670,7 @@ chmod +x .git/hooks/pre-push
 | 6 | 用 `git push --force` 推 main | 不允许。模板仓库的下游已经在依赖你的 commit hash；force-push 会让他们的 `--append` 状态错乱 |
 | 7 | 一时兴起删了 `templates/` 或 `docs/` 里的文件，validator 拦不住所有 | 删之前先在 CHANGELOG 写 BREAKING + 迁移指引 |
 | 8 | 模板里出现绝对路径 `D:\00_Work\...` | 用相对路径或占位符 `<repo-root>`；validator 不查这个 |
+| 8b | 论证里点名下游**私有仓库**（本仓库是开源的） | 公开文档写「某 MCU 框架仓库」这类泛称，真名只放 `docs/PRD.local.md`（`*.local.md` 已 gitignore）。validator §8b 全树扫描已登记的名字；新仓库要自己加进 `private_repo_patterns` |
 | 9 | 提交后才发现内嵌副本漂移了 | 上 pre-push hook（§6.3） |
 | 10 | 老下游项目几个月没升级、突然来问"为什么 marker 格式变了" | CHANGELOG 提前留好迁移命令，告诉他们对照执行 |
 
@@ -705,6 +707,7 @@ chmod +x .git/hooks/pre-push
 | `skills/mcu-bootstrap/SKILL.md` | AI（bootstrap 时） | bootstrap 流程变化时 | §2.2 |
 | `templates/*` | validate.py | 改"内嵌内容"时 | §2.2 |
 | `docs/MAINTENANCE.md` | 维护者（你） | 流程变化时 | - |
+| `docs/PRD.md` | 维护者 / 接手的人 | 范围或"下一步"变化时 | - |
 | `docs/bootstrap-checklist.md` | 维护者 / 极端 fallback | 同 SKILL.md 变化时 | §2.2 |
 | `docs/pitfall-feedback-loop.md` | 维护者 | 反哺规则变化时 | - |
 | `docs/external-knowledge-base.md` | 维护者 | 几乎不改 | - |

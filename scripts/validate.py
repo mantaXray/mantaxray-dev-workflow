@@ -5,6 +5,7 @@ Replaces scripts/validate.ps1. Run with `python scripts/validate.py`.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import subprocess
@@ -441,6 +442,48 @@ if _compose.returncode != 0:
             fail(f"compose: {line[4:].strip()}")
     if not any(f.startswith("compose:") for f in FAILURES):
         fail("compose --check failed; run `python scripts/compose.py`")
+
+
+# ---------------------------------------------------------------------------
+# 8b. No private downstream repo names anywhere in the published tree
+# ---------------------------------------------------------------------------
+# This repo is public (GitHub + Gitee). The arguments in docs/principles.md and
+# docs/PRD.md lean on real downstream forks, and naming those repos leaks private
+# project names. Section 3's blacklist only covers generic_template_text (what
+# ships downstream), which is why docs/ leaked for a while -- this covers the
+# whole tree instead. Concrete names live in docs/PRD.local.md (gitignored).
+#
+# Names are stored base64-encoded so this file neither leaks them in plaintext
+# nor trips its own check. Add a new one:
+#   python -c "import base64;print(base64.b64encode(b'<repo-name>').decode())"
+
+private_repo_b64 = [
+    "YnctbWN1LWFwcC1mcmFtZXdvcms=",
+    "YnctbWN1LWJvb3Rsb2FkZXI=",
+    "bWFudGF4cmF5LWFpLXN0YXRpb24=",
+    "bWFudGF4cmF5LXNpdGU=",
+]
+private_repo_patterns = [base64.b64decode(b).decode("ascii") for b in private_repo_b64]
+
+# *.local.md is gitignored and is where the real names are supposed to live.
+scan_suffixes = {".md", ".json", ".sh", ".py", ".txt", ".list", ".yml", ".yaml"}
+for path in REPO_ROOT.rglob("*"):
+    if not path.is_file() or path.suffix not in scan_suffixes:
+        continue
+    rel = path.relative_to(REPO_ROOT).as_posix()
+    if rel.startswith(".git/") or path.name.endswith(".local.md") or path == Path(__file__):
+        continue
+    try:
+        body = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    for name in private_repo_patterns:
+        if name in body:
+            fail(
+                f"{rel} names a private downstream repository. This repo is public: "
+                f"use a generic description (e.g. '某 MCU 框架仓库') and keep the real "
+                f"name in docs/PRD.local.md."
+            )
 
 
 # ---------------------------------------------------------------------------

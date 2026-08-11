@@ -39,6 +39,8 @@ English | [中文](README.zh-CN.md)
 > - You want to **maintain this repository** → jump to
 >   [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md); the "Supervisor 模式"
 >   section at the top is the onboarding path.
+> - You want to know **what this repo is for, what is done and what is next**
+>   → [`docs/PRD.md`](docs/PRD.md), one page.
 
 ## Quick start
 
