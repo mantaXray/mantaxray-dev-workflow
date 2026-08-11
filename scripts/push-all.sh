@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # scripts/push-all.sh
 #
-# 把当前分支推送到所有 mantaxray-dev-workflow remote。
+# 拓扑（2026-08-11 起）：
+#   private → GitHub 私有仓，**主仓库**。日常所有分支推这里，main 直推。
+#   origin  → GitHub 公开仓，**单向发布镜像**，只收 main。
+#   gitee   → Gitee 公开仓，同上；国内 registry 入口，访问比 GitHub 快得多。
 #
-# 行为差异：
-#   - gitee  → 直接 push（个人镜像，允许 force push）
-#   - origin → GitHub，走 PR 工作流（Rulesets 强制 PR + CI 绿 + 禁止直推 main）
+# 为什么这么分：这个仓库开源，而它的文档要引用下游私有项目做论证。私有仓在前面挡一道，
+# 让「写完就推」和「对外公开」变成两个动作。公开仓的 Ruleset 只留「禁删分支 + 禁
+# force-push」两条防意外，不再强制 PR —— 真正的门禁在推送之前（validate.py + pre-push
+# hook），而不是在公开仓的 PR 页面上。
 #
-# 公司内网 Gitea 已于 2026-08 移除：这是个人仓库，没有理由把它备份到公司服务器上。
-# 异地备份由 GitHub + Gitee 两处承担。
+# 用法：
+#   bash scripts/push-all.sh               # 推当前分支到 private；在 main 上则顺带发布
+#   bash scripts/push-all.sh --no-publish   # 只推 private，不发布（main 上也不发）
+#   bash scripts/push-all.sh --publish      # 强制发布当前分支的 main（非 main 分支不允许）
 #
-# GitHub PR 流程（在 main 分支上）：
-#   - 有 gh CLI 已认证 → 自动建 feature branch + gh pr create + 等 CI + admin self-merge + sync 本地
-#   - 没 gh CLI / 未认证 → 推 feature branch，打印 PR URL，让你网页点 merge 后再 sync
-#
-# 非 main 分支：所有 remote 直接 push（Rulesets 只拦 main）
-#
-# 用法：bash scripts/push-all.sh
+# 发布的是本地 main，不是当前分支：镜像上只应存在 main 一个分支。
 
 set -u
 set -o pipefail
@@ -25,17 +25,23 @@ cd "$(dirname "$0")/.."
 
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 SHA="$(git rev-parse --short HEAD)"
-DIRECT_REMOTES=(gitee)
-GITHUB_REMOTE=origin
-GITHUB_REPO=mantaXray/mantaxray-dev-workflow
+DEV_REMOTE=private
+PUBLISH_REMOTES=(origin gitee)
+PUBLISH_BRANCH=main
 PUSH_TIMEOUT_SECONDS="${PUSH_TIMEOUT_SECONDS:-30}"
-CHECK_DISCOVERY_TIMEOUT_SECONDS="${CHECK_DISCOVERY_TIMEOUT_SECONDS:-90}"
-CHECK_DISCOVERY_INTERVAL_SECONDS="${CHECK_DISCOVERY_INTERVAL_SECONDS:-5}"
-SYNC_FETCH_TIMEOUT_SECONDS="${SYNC_FETCH_TIMEOUT_SECONDS:-60}"
-SYNC_FETCH_INTERVAL_SECONDS="${SYNC_FETCH_INTERVAL_SECONDS:-3}"
-GITHUB_PUSH_RETRIES="${GITHUB_PUSH_RETRIES:-3}"
-GITHUB_PUSH_RETRY_BACKOFF_SECONDS="${GITHUB_PUSH_RETRY_BACKOFF_SECONDS:-5}"
+PUSH_RETRIES="${PUSH_RETRIES:-3}"
+PUSH_RETRY_BACKOFF_SECONDS="${PUSH_RETRY_BACKOFF_SECONDS:-5}"
 FAILED=()
+
+PUBLISH_MODE=auto
+for arg in "$@"; do
+  case "$arg" in
+    --no-publish) PUBLISH_MODE=never ;;
+    --publish)    PUBLISH_MODE=force ;;
+    -h|--help)    sed -n '2,22p' "$0"; exit 0 ;;
+    *) echo "unknown argument: $arg (see --help)" >&2; exit 2 ;;
+  esac
+done
 
 # 自动化脚本不能卡在交互式凭据提示；失败后进入总结区给修复建议。
 export GIT_TERMINAL_PROMPT=0
@@ -54,55 +60,38 @@ mark_failed() {
   FAILED+=("$item")
 }
 
-run_git_push() {
+# GitHub / Gitee 经代理出口时偶发 TLS 握手挂死，重试比失败有用。
+push_with_retry() {
   local remote="$1"
-  shift
+  local refspec="$2"
+  local attempt=1
+  local backoff=0
 
-  if command -v timeout >/dev/null 2>&1; then
-    timeout "$PUSH_TIMEOUT_SECONDS" git push "$remote" "$@"
-  else
-    git push "$remote" "$@"
-  fi
-}
-
-wait_for_pr_checks_to_appear() {
-  local pr_url="$1"
-  local waited=0
-  local checks_probe=""
-
-  while [ "$waited" -le "$CHECK_DISCOVERY_TIMEOUT_SECONDS" ]; do
-    checks_probe=$("$GH_BIN" pr checks "$pr_url" \
-      --repo "$GITHUB_REPO" \
-      --json name 2>&1 || true)
-    if printf '%s\n' "$checks_probe" | grep -q '"name"'; then
-      return 0
+  while [ "$attempt" -le "$PUSH_RETRIES" ]; do
+    if [ "$attempt" -gt 1 ]; then
+      echo "    [$remote] 重试 $attempt/$PUSH_RETRIES..."
     fi
-
-    sleep "$CHECK_DISCOVERY_INTERVAL_SECONDS"
-    waited=$((waited + CHECK_DISCOVERY_INTERVAL_SECONDS))
+    if command -v timeout >/dev/null 2>&1; then
+      timeout "$PUSH_TIMEOUT_SECONDS" git push "$remote" "$refspec" && return 0
+    else
+      git push "$remote" "$refspec" && return 0
+    fi
+    if [ "$attempt" -lt "$PUSH_RETRIES" ]; then
+      backoff=$((attempt * PUSH_RETRY_BACKOFF_SECONDS))
+      echo "    [$remote] push 失败，${backoff}s 后重试"
+      sleep "$backoff"
+    fi
+    attempt=$((attempt + 1))
   done
-
-  printf '%s\n' "$checks_probe" | sed 's/^/      /'
   return 1
 }
 
-# ----- 定位 gh CLI（PATH 可能没刷新认不到全局命令） -----
-GH_BIN=""
-if command -v gh >/dev/null 2>&1; then
-  GH_BIN="gh"
-elif [ -x "/c/Program Files/GitHub CLI/gh.exe" ]; then
-  GH_BIN="/c/Program Files/GitHub CLI/gh.exe"
-fi
-
 echo "==> Branch: $BRANCH @ $SHA"
-if [ -n "$GH_BIN" ]; then
-  echo "==> gh CLI: $GH_BIN"
-else
-  echo "==> gh CLI: 未找到（github 将回退到手动 PR URL 模式）"
-fi
 echo ""
 
 # ----- 1. 前置 validate（fail fast） -----
+# 这是唯一一道内容门禁了。公开镜像不再强制 PR，所以推之前没跑过 validate.py
+# 就等于没人拦 —— 公开仓的 CI 是事后校验，不是闸门。
 echo "==> Running scripts/validate.py..."
 if ! python scripts/validate.py; then
   echo "" >&2
@@ -111,232 +100,116 @@ if ! python scripts/validate.py; then
 fi
 echo ""
 
-# ----- 2. origin / gitee 直接 push -----
-for remote in "${DIRECT_REMOTES[@]}"; do
-  echo "==> git push $remote $BRANCH"
-  if run_git_push "$remote" "$BRANCH"; then
-    echo "    [$remote] OK"
-  else
-    echo "    [$remote] FAILED"
-    mark_failed "$remote"
-  fi
-  echo ""
-done
-
-# ----- 3. github：非 main 直推，main 走 PR -----
-if [ "$BRANCH" != "main" ]; then
-  echo "==> git push $GITHUB_REMOTE $BRANCH  (非 main 分支，Rulesets 不拦)"
-  if run_git_push "$GITHUB_REMOTE" "$BRANCH"; then
-    echo "    [$GITHUB_REMOTE] OK"
-  else
-    echo "    [$GITHUB_REMOTE] FAILED"
-    mark_failed "$GITHUB_REMOTE"
-  fi
-  echo ""
+# ----- 2. 推当前分支到私有主仓库 -----
+echo "==> git push $DEV_REMOTE $BRANCH"
+if push_with_retry "$DEV_REMOTE" "$BRANCH"; then
+  echo "    [$DEV_REMOTE] OK"
 else
-  # main 分支 → PR 工作流
-  # 加时间戳防同 commit 重跑撞已存在的远端分支
-  PR_BRANCH="auto/$SHA-$(date +%s)"
-  echo "==> github PR 流程（Rulesets 禁止直推 main）"
-  echo "    feature branch: $PR_BRANCH"
+  echo "    [$DEV_REMOTE] FAILED"
+  mark_failed "$DEV_REMOTE"
+fi
+echo ""
 
-  # 检查 github 是否已经 up-to-date（避免无意义 PR）
-  git fetch "$GITHUB_REMOTE" "$BRANCH" >/dev/null 2>&1 || true
-  github_head="$(git rev-parse "$GITHUB_REMOTE/$BRANCH" 2>/dev/null || echo '')"
-  local_head="$(git rev-parse HEAD)"
-  if [ "$github_head" = "$local_head" ]; then
-    echo "    [github] 已经是最新（$SHA），跳过 PR"
+# ----- 3. 发布到公开镜像 -----
+should_publish=0
+case "$PUBLISH_MODE" in
+  never)
+    echo "==> 跳过发布（--no-publish）"
     echo ""
-  else
-    # 推 feature branch（github push 经 Clash 出口偶发 TLS 握手挂，自动重试 N 次）
-    push_attempt=1
-    push_ok=0
-    while [ "$push_attempt" -le "$GITHUB_PUSH_RETRIES" ]; do
-      if [ "$push_attempt" -eq 1 ]; then
-        echo "    [github] 推 feature branch..."
-      else
-        echo "    [github] 推 feature branch (重试 $push_attempt/$GITHUB_PUSH_RETRIES)..."
-      fi
-      if run_git_push "$GITHUB_REMOTE" "$BRANCH:refs/heads/$PR_BRANCH"; then
-        push_ok=1
-        break
-      fi
-      if [ "$push_attempt" -lt "$GITHUB_PUSH_RETRIES" ]; then
-        backoff=$((push_attempt * GITHUB_PUSH_RETRY_BACKOFF_SECONDS))
-        echo "    [github] push 失败，${backoff}s 后重试"
-        sleep "$backoff"
-      fi
-      push_attempt=$((push_attempt + 1))
-    done
-
-    if [ "$push_ok" -eq 0 ]; then
-      echo "    [github] feature branch push 失败（已重试 ${GITHUB_PUSH_RETRIES} 次）"
-      mark_failed "$GITHUB_REMOTE"
+    ;;
+  force)
+    if [ "$BRANCH" != "$PUBLISH_BRANCH" ]; then
+      echo "==> 拒绝发布：--publish 只能在 $PUBLISH_BRANCH 上用（当前 $BRANCH）"
+      echo "    镜像上只应存在 $PUBLISH_BRANCH 一个分支。"
+      echo ""
+      mark_failed "publish(分支不对)"
     else
-      if [ -z "$GH_BIN" ] || ! "$GH_BIN" auth status >/dev/null 2>&1; then
-        # 没 gh 或没认证：打印 URL 让用户手动 merge
-        echo ""
-        echo "    [github] gh CLI 不可用或未认证 → 切手动 PR 模式"
-        echo ""
-        echo "    👉 创建 PR 并 merge："
-        echo "       https://github.com/$GITHUB_REPO/pull/new/$PR_BRANCH"
-        echo ""
-        echo "    merge 后跑下面命令同步本地和其他 remote："
-        echo "       git fetch $GITHUB_REMOTE && git reset --hard $GITHUB_REMOTE/main"
-        echo "       git push gitee main"
-        echo "       git push $GITHUB_REMOTE --delete $PR_BRANCH"
-        echo ""
-        mark_failed "$GITHUB_REMOTE(手动 PR 待 merge)"
-      else
-        # gh 全自动流程
-        echo "    [github] 创建 PR..."
-        PR_TITLE="$(git log -1 --pretty=%s)"
-        PR_BODY="$(cat <<EOF
-Automated PR from scripts/push-all.sh.
-
-Source commit: $local_head
-EOF
-)"
-        pr_create_output=$("$GH_BIN" pr create \
-          --repo "$GITHUB_REPO" \
-          --base "$BRANCH" \
-          --head "$PR_BRANCH" \
-          --title "$PR_TITLE" \
-          --body "$PR_BODY" 2>&1)
-        pr_create_status=$?
-        pr_url=$(printf '%s\n' "$pr_create_output" | grep -oE 'https://github.com/[^[:space:]]*' | tail -1 || true)
-        if [ "$pr_create_status" -ne 0 ] || [ -z "$pr_url" ]; then
-          echo "    [github] gh pr create 失败"
-          printf '%s\n' "$pr_create_output" | sed 's/^/      /'
-          mark_failed "$GITHUB_REMOTE"
-        else
-          echo "    [github] PR: $pr_url"
-          echo "    [github] 等 CI check 挂载..."
-          if ! wait_for_pr_checks_to_appear "$pr_url"; then
-            echo "    [github] 超时仍未看到 CI check。手动处理：$pr_url"
-            mark_failed "$GITHUB_REMOTE"
-            echo ""
-          else
-            echo "    [github] 等 CI（进度直出，不再静默）..."
-            # 不用 --required：Rulesets 没标 required check 时会秒退假装通过
-            if ! "$GH_BIN" pr checks "$pr_url" --repo "$GITHUB_REPO" --watch --fail-fast; then
-              echo "    [github] CI 未通过。手动处理：$pr_url"
-              mark_failed "$GITHUB_REMOTE"
-            else
-              echo "    [github] CI 通过 ✓"
-              echo "    [github] 合并 PR (admin self-merge)..."
-              if ! "$GH_BIN" pr merge "$pr_url" --repo "$GITHUB_REPO" --merge --admin --delete-branch; then
-                echo "    [github] merge 失败。手动处理：$pr_url"
-                mark_failed "$GITHUB_REMOTE"
-              else
-                echo "    [github] merged + branch deleted ✓"
-
-                # ---- sync 前安全检查：本地 HEAD 没动 + working tree 干净 ----
-                current_head="$(git rev-parse HEAD)"
-                if [ "$current_head" != "$local_head" ]; then
-                  echo "    [warn] 等 CI 期间本地 HEAD 动过 ($local_head → $current_head)"
-                  echo "           跳过 reset --hard，自己 sync："
-                  echo "             git fetch $GITHUB_REMOTE && git merge --ff-only $GITHUB_REMOTE/$BRANCH"
-                  mark_failed "$GITHUB_REMOTE(已 merge，本地待手动 sync)"
-                elif ! git diff --quiet || ! git diff --cached --quiet; then
-                  echo "    [warn] working tree 有未提交改动，跳过 reset --hard"
-                  echo "           处理完改动后自己 sync："
-                  echo "             git fetch $GITHUB_REMOTE && git merge --ff-only $GITHUB_REMOTE/$BRANCH"
-                  mark_failed "$GITHUB_REMOTE(已 merge，本地待手动 sync)"
-                else
-                  echo "    [github] 等 github/main 更新到 merged commit..."
-                  # gh pr merge --admin 返回后 github 侧 refs 更新仍有传播延迟。
-                  # 必须看到 github/main 已超出 pre-merge head 再 reset，
-                  # 否则会把本地 reset 到 stale state（origin/gitee 已超前 → sync push 失败）。
-                  pre_merge_github_head="$github_head"
-                  sync_waited=0
-                  new_github_head=""
-                  while [ "$sync_waited" -le "$SYNC_FETCH_TIMEOUT_SECONDS" ]; do
-                    git fetch "$GITHUB_REMOTE" "$BRANCH" >/dev/null 2>&1 || true
-                    new_github_head="$(git rev-parse "$GITHUB_REMOTE/$BRANCH" 2>/dev/null || echo '')"
-                    if [ -n "$new_github_head" ] && [ "$new_github_head" != "$pre_merge_github_head" ]; then
-                      break
-                    fi
-                    sleep "$SYNC_FETCH_INTERVAL_SECONDS"
-                    sync_waited=$((sync_waited + SYNC_FETCH_INTERVAL_SECONDS))
-                  done
-
-                  if [ -z "$new_github_head" ] || [ "$new_github_head" = "$pre_merge_github_head" ]; then
-                    echo "    [warn] 等 ${SYNC_FETCH_TIMEOUT_SECONDS}s 仍未看到 github/main 更新（仍指向 ${pre_merge_github_head:0:7}）"
-                    echo "           跳过 reset，保留本地 $SHA；origin/gitee 已含本次工作"
-                    echo "           网络稳定后自己 sync："
-                    echo "             git fetch $GITHUB_REMOTE && git log --oneline $GITHUB_REMOTE/$BRANCH -3"
-                    mark_failed "$GITHUB_REMOTE(已 merge，本地 sync 超时)"
-                  else
-                    echo "    [github] sync 本地 + origin + gitee（github/main → ${new_github_head:0:7}）..."
-                    git reset --hard "$new_github_head" >/dev/null 2>&1
-                    for r in "${DIRECT_REMOTES[@]}"; do
-                      if ! run_git_push "$r" "$BRANCH" >/dev/null 2>&1; then
-                        echo "    [warn] sync push $r 失败，需手动 git push $r $BRANCH"
-                        mark_failed "$r"
-                      fi
-                    done
-                    echo "    [github] 全部到 $(git rev-parse --short HEAD)"
-                  fi
-                fi
-              fi
-            fi
-          fi
-        fi
-      fi
+      should_publish=1
     fi
-    echo ""
-  fi
+    ;;
+  auto)
+    if [ "$BRANCH" = "$PUBLISH_BRANCH" ]; then
+      should_publish=1
+    else
+      echo "==> 不发布：当前在 $BRANCH，不是 $PUBLISH_BRANCH"
+      echo "    特性分支只进私有仓。合到 $PUBLISH_BRANCH 后再跑一次本脚本即可发布。"
+      echo ""
+    fi
+    ;;
+esac
+
+if [ "$should_publish" -eq 1 ]; then
+  echo "==> 发布 $PUBLISH_BRANCH 到公开镜像：${PUBLISH_REMOTES[*]}"
+  echo "    ⚠️  这一步内容对外公开。私有仓库名、内网地址、现场数据都不该在里面"
+  echo "        （validate.py §8b 扫过已登记的名字，但它只认登记过的）。"
+  for remote in "${PUBLISH_REMOTES[@]}"; do
+    echo "    [$remote] push $PUBLISH_BRANCH..."
+    if push_with_retry "$remote" "$PUBLISH_BRANCH:$PUBLISH_BRANCH"; then
+      echo "    [$remote] OK"
+    else
+      echo "    [$remote] FAILED"
+      mark_failed "$remote"
+    fi
+  done
+  echo ""
 fi
 
-# ----- 4. main 一致性复核 -----
-# 推送成功 ≠ 三个 remote 一致：直推过某一个、或 GitHub PR 合了没同步回来，
-# 都会让另外两个静默落后，而下游是按 registry URL 拉的，落后的那个镜像发的是旧 spec。
-echo "==> 复核各 remote 的 main 是否一致"
-if ! python scripts/check_remote_sync.py; then
-  mark_failed "main-sync"
+# ----- 4. 拓扑一致性复核 -----
+# 推送成功 ≠ 拓扑正确：两个镜像可能停在不同 commit（下游按哪个 registry URL 拉
+# 会拿到不同的 spec），或者某个镜像上有私有仓没有的东西。
+echo "==> 复核拓扑一致性"
+if ! python scripts/check_remote_sync.py --dev-remote "$DEV_REMOTE"; then
+  mark_failed "topology"
 fi
 echo ""
 
 # ----- 5. 总结 -----
 if [ ${#FAILED[@]} -eq 0 ]; then
-  echo "==> 全部 remote 同步成功 ($(git rev-parse --short HEAD))"
+  echo "==> 完成 ($(git rev-parse --short HEAD))"
   exit 0
 fi
 
 echo "==================================================="
-echo "  ${#FAILED[@]} 个 remote 没成功：${FAILED[*]}"
+echo "  ${#FAILED[@]} 项没成功：${FAILED[*]}"
 echo "==================================================="
 echo ""
 
-for remote in "${FAILED[@]}"; do
-  case "$remote" in
+for item in "${FAILED[@]}"; do
+  case "$item" in
+    private)
+      echo "  [private / GitHub 私有主仓库]"
+      echo "    - 这是主仓库，推不上去等于本次工作只存在于这台机器"
+      echo "    - 检查代理（Clash Verge 默认 7897）与 gh auth status"
+      echo "    - 重试：git push private $BRANCH"
+      ;;
+    origin)
+      echo "  [origin / GitHub 公开镜像]"
+      echo "    - 代理没开 / 认证过期最常见"
+      echo "    - 被 Ruleset 拦下时看提示：公开仓禁 force-push 和删分支，"
+      echo "      要回退历史得先去 Settings → Rules 临时停用规则"
+      echo "    - 重试：git push origin main"
+      ;;
     gitee)
-      echo "  [gitee / 国内个人]"
-      echo "    - 检查外网：ping gitee.com"
-      echo "    - 重试：git push gitee $BRANCH"
+      echo "  [gitee / Gitee 公开镜像]"
+      echo "    - 国内 registry 入口，落后了下游会拉到旧 spec"
+      echo "    - 重试：git push gitee main"
       echo "    - 持续失败可改 SSH："
       echo "        git remote set-url gitee git@gitee.com:manta-xray/mantaxray-dev-workflow.git"
       ;;
-    origin*|github*)
-      echo "  [origin / GitHub]"
-      echo "    可能原因："
-      echo "    1. Clash Verge 没开 / 代理端口不对（默认 7897）"
-      echo "    2. gh CLI 未认证（跑 'gh auth login'）"
-      echo "    3. PR 等待 merge（按上面打印的 URL 处理）"
-      echo "    4. CI 红了（看 PR 页面 Actions tab）"
-      echo ""
-      echo "    重试整个流程：bash scripts/push-all.sh"
+    publish*)
+      echo "  [发布]"
+      echo "    - 只有 main 能发布到公开镜像。先把分支合进 main 再跑本脚本"
       ;;
-    main-sync)
-      echo "  [main 一致性]"
-      echo "    - 各 remote 的 main 对不上。上面已按 remote 列出该跑哪条命令"
-      echo "    - 单独复核：python scripts/check_remote_sync.py"
-      echo "    - 注意这条也会在「本地领先于所有 remote」时报——那说明有 commit 从没推出去过"
+    topology)
+      echo "  [拓扑一致性]"
+      echo "    - 上面的检查已逐条给出该跑哪条命令"
+      echo "    - 单独复核：python scripts/check_remote_sync.py --dev-remote private"
+      echo "    - 「镜像落后于 private」是 NOTE 不是错 —— 那是待发布状态"
+      echo "    - 「镜像领先于 private」才是真问题：有东西绕过私有仓直接公开了"
       ;;
     *)
-      echo "  [$remote]"
-      echo "    - 处理后重试：git push $remote $BRANCH"
+      echo "  [$item]"
+      echo "    - 处理后重试：bash scripts/push-all.sh"
       ;;
   esac
   echo ""

@@ -228,8 +228,6 @@ assert_contains(checklist, r"journal-\*\.md", "bootstrap checklist should docume
 # 6. Automation script checks
 # ---------------------------------------------------------------------------
 
-assert_not_contains(push_all, r"pr create[\s\S]{0,300}--fill",
-                    "push-all.sh should not use gh pr create --fill with a remote-only PR branch")
 assert_contains(push_all, r"GIT_TERMINAL_PROMPT=0",
                 "push-all.sh should disable interactive git prompts during automation")
 assert_contains(push_all, r"GCM_INTERACTIVE=never",
@@ -238,14 +236,33 @@ assert_contains(push_all, r"PUSH_TIMEOUT_SECONDS",
                 "push-all.sh should bound git push duration so one remote cannot block the workflow")
 assert_contains(push_all, r"timeout \"\$PUSH_TIMEOUT_SECONDS\" git push",
                 "push-all.sh should run git push through timeout when available")
-assert_contains(push_all, r"wait_for_pr_checks_to_appear",
-                "push-all.sh should wait for GitHub checks to be registered before watching them")
-assert_contains(push_all, r"CHECK_DISCOVERY_TIMEOUT_SECONDS",
-                "push-all.sh should bound how long it waits for GitHub checks to appear")
 assert_contains(push_all, r"mark_failed\(\)",
                 "push-all.sh should de-duplicate failed remotes before printing remediation commands")
-assert_not_contains(push_all, r'FAILED\+=\("\$r\(待 sync\)"\)',
-                    "push-all.sh should keep retryable remote names executable in failure summaries")
+
+# Topology (2026-08-11): private dev repo, public publish mirrors. The gate that used to
+# live in the public repo's PR flow (required PR + green CI) is gone, so validate.py
+# running *before* any push is the only content gate left -- assert it stays first.
+assert_contains(push_all, r"DEV_REMOTE=private",
+                "push-all.sh should push to the private dev repo, not straight to the mirrors")
+assert_contains(push_all, r"PUBLISH_REMOTES=\(origin gitee\)",
+                "push-all.sh should treat origin and gitee as the public publish mirrors")
+_gate_at = push_all.find("python scripts/validate.py")
+_first_push_at = push_all.find('push_with_retry "$DEV_REMOTE"')
+if _gate_at < 0 or _first_push_at < 0 or _gate_at > _first_push_at:
+    fail("push-all.sh should run validate.py before the first push, not after")
+assert_contains(push_all, r"--no-publish",
+                "push-all.sh should offer a dev-only push that skips the public mirrors")
+assert_contains(push_all, r"check_remote_sync\.py --dev-remote",
+                "push-all.sh should run the topology check with the dev remote declared")
+assert_not_contains(push_all, r"gh pr create|wait_for_pr_checks_to_appear|--admin",
+                    "push-all.sh should no longer drive a GitHub PR flow (mirrors take direct pushes)")
+
+# The dev repo being ahead of the mirrors is the normal staged state, not a failure.
+remote_sync = read_text("scripts/check_remote_sync.py")
+assert_contains(remote_sync, r"pending publish",
+                "check_remote_sync.py should report a mirror behind the dev repo as pending, not broken")
+assert_contains(remote_sync, r"a mirror must never hold what the dev repo does not",
+                "check_remote_sync.py should fail when a mirror is ahead of the dev repo")
 
 # .gitignore order check inside the checklist
 m = re.search(r"```gitignore\s*(.*?)```", checklist, flags=re.DOTALL)

@@ -1,21 +1,36 @@
 #!/usr/bin/env python3
-"""Gate: do all remotes agree on what `main` is?
+"""Gate: are the publish mirrors consistent, and do they descend from the dev repo?
 
-This repo publishes to three remotes (private mirror / Gitee / GitHub). They drift
-silently: a direct push to one, or a GitHub PR that merges but never gets synced back,
-leaves the others behind and nothing complains. Downstream users pulling the registry
-from the lagging mirror get stale specs and have no way to know.
+Topology (since 2026-08-11): `private` is the development repo and the source of
+truth; `origin` (GitHub) and `gitee` are public publish mirrors that receive `main`
+one-way. So "everything is identical" is the WRONG expectation -- the dev repo being
+ahead is the normal state, that gap is exactly the staging buffer the split exists for.
 
-Reachability is not correctness here. The private mirror is unreachable off-VPN and
-GitHub is unreachable without a proxy -- both are normal, so an unreachable remote is a
-WARN. Only remotes that answer are compared, and disagreement among them is a FAIL.
+What is actually checked:
+
+  * publish mirrors must agree with each other  -- FAIL otherwise. A downstream user
+    pulling the registry from the lagging mirror gets stale specs and cannot tell.
+  * every publish mirror must be an ancestor of the dev repo -- FAIL otherwise. Anything
+    published that the dev repo does not contain was published from somewhere else.
+  * the local branch must not be ahead of the dev repo -- FAIL otherwise. The incident
+    that prompted this check was a commit that existed only on one machine while every
+    remote agreed with every other remote, and all of them were wrong.
+  * the dev repo ahead of the mirrors is fine, and is reported as "pending publish".
+
+With no `private` remote configured (a downstream clone of the public mirror) this
+falls back to the original rule: every reachable source must agree.
+
+Reachability is not correctness here. GitHub is unreachable without a proxy and Gitee
+can be blocked on some networks -- both are normal, so an unreachable remote is a WARN.
+Only sources that answer are compared.
 
 Usage:
-    python scripts/check_remote_sync.py                  # compare `main` across all remotes
+    python scripts/check_remote_sync.py                  # compare `main`
     python scripts/check_remote_sync.py --branch main    # explicit branch
     python scripts/check_remote_sync.py --timeout 20     # per-remote timeout in seconds
+    python scripts/check_remote_sync.py --dev-remote x   # override the dev repo remote
 
-Exit codes: 0 = all reachable remotes agree, 1 = they disagree, 2 = could not run.
+Exit codes: 0 = consistent, 1 = inconsistent, 2 = could not run.
 """
 from __future__ import annotations
 
@@ -25,6 +40,8 @@ import sys
 
 DEFAULT_BRANCH = "main"
 DEFAULT_TIMEOUT = 15
+DEFAULT_DEV_REMOTE = "private"
+LOCAL = "(local)"
 
 
 def run(cmd: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
@@ -80,6 +97,8 @@ def main() -> int:
     ap.add_argument("--branch", default=DEFAULT_BRANCH, help=f"branch to compare (default: {DEFAULT_BRANCH})")
     ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT,
                     help=f"per-remote timeout in seconds (default: {DEFAULT_TIMEOUT})")
+    ap.add_argument("--dev-remote", default=DEFAULT_DEV_REMOTE,
+                    help=f"remote holding the development repo (default: {DEFAULT_DEV_REMOTE})")
     args = ap.parse_args()
 
     remotes = list_remotes()
@@ -87,20 +106,23 @@ def main() -> int:
         print("CANNOT RUN: no remotes configured", file=sys.stderr)
         return 2
 
-    print(f"remote sync check  (branch: {args.branch})")
+    dev = args.dev_remote if args.dev_remote in remotes else None
+    if dev:
+        print(f"remote sync check  (branch: {args.branch}, dev repo: {dev}, "
+              f"mirrors: {', '.join(r for r in remotes if r != dev) or 'none'})")
+    else:
+        print(f"remote sync check  (branch: {args.branch}, no `{args.dev_remote}` remote "
+              f"— every source must agree)")
 
     heads: dict[str, str] = {}
     unreachable: list[tuple[str, str]] = []
 
-    # The local branch is part of the comparison, not the reference point. The case that
-    # started this check was a commit that existed only locally -- every remote agreed
-    # with every other remote, and all of them were wrong.
     local = run(["git", "rev-parse", "--verify", f"refs/heads/{args.branch}"])
     if local.returncode == 0:
-        heads["(local)"] = local.stdout.strip()
-        print(f"  {'(local)':<10} {heads['(local)'][:7]}")
+        heads[LOCAL] = local.stdout.strip()
+        print(f"  {LOCAL:<10} {heads[LOCAL][:7]}")
     else:
-        print(f"  {'(local)':<10} --       no local branch `{args.branch}`")
+        print(f"  {LOCAL:<10} --       no local branch `{args.branch}`")
 
     absent: list[tuple[str, str]] = []
     for remote in remotes:
@@ -126,25 +148,88 @@ def main() -> int:
               f"({warnings} warning(s)).")
         return 0
 
-    distinct = set(heads.values())
-    if len(distinct) == 1:
-        print(f"\nOK — {len(heads)} source(s) agree on {args.branch} "
-              f"({warnings} warning(s)).")
+    if dev and dev in heads:
+        return report_split(heads, dev, args.branch, warnings)
+    return report_flat(heads, args.branch, warnings)
+
+
+def report_split(heads: dict[str, str], dev: str, branch: str, warnings: int) -> int:
+    """Dev repo is the reference: mirrors must agree and must descend from it."""
+    dev_sha = heads[dev]
+    mirrors = {name: sha for name, sha in heads.items() if name not in (dev, LOCAL)}
+    failures: list[str] = []
+    notes: list[str] = []
+
+    distinct_mirrors = set(mirrors.values())
+    if len(distinct_mirrors) > 1:
+        failures.append(f"publish mirrors disagree on `{branch}`: " + ", ".join(
+            f"{name}={sha[:7]}" for name, sha in sorted(mirrors.items())))
+        failures.append(f"      pick the one that matches {dev} and re-publish the other: "
+                        f"bash scripts/push-all.sh")
+
+    for name, sha in sorted(mirrors.items()):
+        if sha == dev_sha:
+            continue
+        rel = relation(sha, dev_sha)
+        if rel == "behind":
+            # Normal while work is staged; only worth naming so it is never a surprise.
+            notes.append(f"{name} is behind {dev} ({sha[:7]} vs {dev_sha[:7]}) — pending publish")
+        else:
+            phrasing = {"ahead": "is ahead of", "diverged": "has diverged from"}
+            failures.append(
+                f"{name} {phrasing.get(rel, 'is unrelated to')} {dev} "
+                f"({sha[:7]} vs {dev_sha[:7]}) — "
+                f"a mirror must never hold what the dev repo does not")
+            failures.append(f"      inspect: git fetch {name} && "
+                            f"git log --oneline {dev_sha[:7]}..{sha[:7]}")
+
+    if LOCAL in heads and heads[LOCAL] != dev_sha:
+        rel = relation(heads[LOCAL], dev_sha)
+        if rel == "ahead":
+            failures.append(f"local `{branch}` is ahead of {dev} "
+                            f"({heads[LOCAL][:7]} vs {dev_sha[:7]}) — those commits exist "
+                            f"on this machine only")
+            failures.append(f"      fix: git push {dev} {branch}")
+        elif rel == "behind":
+            notes.append(f"local `{branch}` is behind {dev} — "
+                         f"fix: git fetch {dev} && git merge --ff-only {dev}/{branch}")
+        else:
+            failures.append(f"local `{branch}` has diverged from {dev} "
+                            f"({heads[LOCAL][:7]} vs {dev_sha[:7]})")
+
+    for note in notes:
+        print(f"NOTE  {note}")
+
+    if failures:
+        print(f"\nFAIL  `{branch}` is inconsistent across the topology.")
+        for line in failures:
+            print(f"      {line}" if not line.startswith("      ") else line)
+        return 1
+
+    pending = "; ".join(notes) if notes else "mirrors in step with the dev repo"
+    print(f"\nOK — {len(heads)} source(s) consistent ({pending}, {warnings} warning(s)).")
+    return 0
+
+
+def report_flat(heads: dict[str, str], branch: str, warnings: int) -> int:
+    """No dev remote configured: every source must agree (downstream clone case)."""
+    if len(set(heads.values())) == 1:
+        print(f"\nOK — {len(heads)} source(s) agree on {branch} ({warnings} warning(s)).")
         return 0
 
     # Report against whichever answering remote is furthest ahead by local history.
     newest = max(heads, key=lambda r: sum(
         1 for other in heads.values() if relation(heads[r], other) == "ahead"))
-    print(f"\nFAIL  remotes disagree on `{args.branch}`.")
+    print(f"\nFAIL  remotes disagree on `{branch}`.")
     for remote, sha in sorted(heads.items()):
         if sha == heads[newest]:
             continue
         rel = relation(sha, heads[newest]) or "differs from"
         print(f"      {remote} is {rel} {newest} ({sha[:7]} vs {heads[newest][:7]})")
-        if rel == "behind" and remote == "(local)":
-            print(f"        fix: git fetch {newest} && git merge --ff-only {newest}/{args.branch}")
+        if rel == "behind" and remote == LOCAL:
+            print(f"        fix: git fetch {newest} && git merge --ff-only {newest}/{branch}")
         elif rel == "behind":
-            print(f"        fix: git push {remote} {args.branch}")
+            print(f"        fix: git push {remote} {branch}")
         else:
             print(f"        {remote} has commits the others do not — inspect before pushing:")
             print(f"        git fetch {remote} && git log --oneline {heads[newest][:7]}..{sha[:7]}")
