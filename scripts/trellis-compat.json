@@ -34,8 +34,8 @@
   "task_subcommands": {
     "_why": "`required` = referenced by shipped docs. `known` = full set observed at tested_against; growth is informational drift, disappearance is a break.",
     "used_by": [
-      "claude-codex-collaboration.md",
-      "task-process.md",
+      "bindings/trellis/role-split.md",
+      "bindings/trellis/task-process.md",
       "domains/mcu/version-control.md",
       "docs/bootstrap-checklist.md"
     ],
@@ -49,13 +49,13 @@
 
   "task_json_fields": {
     "_why": "Fields the specs reason about (branch discipline, subtask decomposition, monorepo package).",
-    "used_by": ["domains/mcu/version-control.md", "task-process.md"],
+    "used_by": ["domains/mcu/version-control.md", "bindings/trellis/task-process.md"],
     "required": ["status", "branch", "base_branch", "pr_url", "parent", "children", "subtasks", "package", "scope", "dev_type", "meta", "worktree_path", "commit"]
   },
 
   "project_layout": {
     "_why": "Paths hard-coded in shipped docs and in the mcu-bootstrap skill.",
-    "used_by": ["claude-codex-collaboration.md", "skills/mcu-bootstrap"],
+    "used_by": ["bindings/trellis/role-split.md", "skills/mcu-bootstrap"],
     "required": [
       ".trellis/config.yaml",
       ".trellis/workflow.md",

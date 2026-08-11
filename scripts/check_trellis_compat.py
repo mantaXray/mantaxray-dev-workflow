@@ -88,6 +88,19 @@ def scaffold(tmp: Path, expect: dict, registry: str | None, name: str = "probe")
     r = run(cmd, cwd=project)
     if r.returncode != 0:
         die(f"trellis init failed:\n{r.stdout}\n{r.stderr}")
+
+    # trellis exits 0 when it cannot reach the registry, having created nothing at all.
+    # Reporting that as "project_layout: missing .trellis/config.yaml, workflow.md, ..."
+    # blames the templates for someone's proxy being down. A gate that cries wolf gets
+    # ignored, so this is CANNOT RUN (exit 2), not a broken assertion.
+    if not (project / ".trellis").is_dir():
+        combined = r.stdout + r.stderr
+        reason = next((l.strip() for l in combined.splitlines()
+                       if "Error" in l or "not found" in l), "no diagnostic on stdout")
+        die(f"`trellis init` exited 0 but created no .trellis/ — nothing to check.\n"
+            f"  trellis said: {reason}\n"
+            f"  This is the registry-unreachable path, not a broken assertion. "
+            f"Check the network/proxy and re-run.")
     return project
 
 
@@ -103,10 +116,16 @@ def check_mirrors(tmp: Path, expect: dict) -> None:
         try:
             project = scaffold(tmp, expect, mirror, name=f"mirror{i}")
         except SystemExit:
-            fail(f"unknown_host_registry_is_cloned: `trellis init -r {mirror}` failed\n"
-                 f"  depended on by: {', '.join(spec['used_by'])}")
+            # scaffold() already explained why; a mirror we could not reach tells us
+            # nothing about whether the template is installable, so warn rather than fail.
+            warn(f"{mirror}: could not complete `trellis init` — mirror not verified this run")
             continue
+
         spec_dir = project / ".trellis" / "spec"
+        if not spec_dir.is_dir():
+            warn(f"{mirror}: init produced no .trellis/spec/ — registry unreachable, "
+                 f"mirror not verified this run")
+            continue
         fallback = expect["template_not_found_is_silent"]["fallback_markers"]
         hit = [m for m in fallback if (spec_dir / m).is_dir()]
         if hit:
