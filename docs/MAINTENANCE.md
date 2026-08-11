@@ -22,7 +22,7 @@
 | review 改完的 diff（看动了啥、写得对不对） | 跑 `validate.py`、写 CHANGELOG、`git commit` |
 | 决定要不要采纳 / 要不要反哺到模板 | 按你的决定去执行 |
 | 网络出问题时切代理 / 检查 Clash | 报告失败、给修复建议、重试 |
-| 确认 commit 信息合理 | 用 `bash scripts/push-all.sh` 推三个 remote |
+| 确认 commit 信息合理、决定何时对外发布 | 用 `bash scripts/push-all.sh` 推私有主仓库；在 `main` 上时顺带发布到两个公开镜像 |
 
 ### S.2 常用请求模板（口语化即可，下面只是示例）
 
@@ -65,7 +65,7 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 
 **推送 / 紧急**：
 ```
-帮我推一下所有 remote。
+帮我推一下。（等价于 bash scripts/push-all.sh：进私有仓；在 main 上则同时发布到公开镜像）
 ```
 
 ```
@@ -111,9 +111,9 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 |---|---|
 | 装 git pre-push hook（每次 push 前自动跑 validator） | 让 AI 装："帮我装 pre-push hook" |
 | 配 Clash 代理给 git（GitHub 推得上去） | 让 AI 配："帮我配 git 代理走 Clash 7897"，本机已配 |
-| 加 `github` / `gitee` remote | 已经配好（见 `git remote -v`） |
-| **gh CLI 认证**（`scripts/push-all.sh` 的 GitHub 自动 PR 流程要用） | 跑 `gh auth login` 选 GitHub.com → HTTPS → 浏览器登录；一次认证终身复用。未认证时 push-all.sh 会退到"推 branch + 打印 PR URL 让你手动 merge" |
-| 在三个 remote 配 branch protection（强制 PR + CI 绿才能合并） | 按 [`branch-protection-setup.md`](branch-protection-setup.md) 在网页上操作，AI 干不了这件事 |
+| 加 `private` / `origin` / `gitee` remote | 已经配好（见 `git remote -v`）。`private` 是开发主仓库，另两个是公开发布镜像 |
+| **gh CLI 认证**（管理公开仓 Ruleset、查 CI 用；push-all.sh 本身不再依赖它） | 跑 `gh auth login` 选 GitHub.com → HTTPS → 浏览器登录；一次认证终身复用 |
+| 在两个公开镜像配 branch protection（禁 force-push + 禁删 `main`） | 按 [`branch-protection-setup.md`](branch-protection-setup.md)；GitHub 侧 AI 能用 `gh api` 配，Gitee 侧只能你网页操作 |
 
 ---
 
@@ -179,7 +179,7 @@ mantaxray-dev-workflow/
 │   ├── validate.py               # 仓库内部一致性检查器
 │   ├── trellis-compat.json       # 本仓库对 trellis 行为的全部断言（唯一数据源）
 │   ├── check_trellis_compat.py   # 门禁：拿真实 trellis 验上面这些断言
-│   └── check_remote_sync.py      # 门禁：本地 + 三个 remote 的 main 是否一致
+│   └── check_remote_sync.py      # 门禁：公开镜像是否一致、且都是私有主仓库的祖先
 └── .github/workflows/validate.yml# CI 配置（如果用 GitHub）
 ```
 
@@ -207,17 +207,19 @@ python scripts/validate.py
 git add domains/mcu/pitfalls.md
 git commit -m "fix(pitfalls): clarify PIT-DMA-001 boundary"
 
-# 4. 推送到所有 remote（GitHub + Gitee）
+# 4. 推送（private 主仓库；在 main 上则同时发布到 GitHub + Gitee 公开镜像）
 bash scripts/push-all.sh
 ```
 
 **绝对不要在 validator 红的时候 push**。validator 红意味着仓库不自洽，下游 `trellis init` 拉到的内容会有问题。
 
-**关于 `scripts/push-all.sh`**：
-- **gitee**：直接 push（个人镜像，允许 force push）
-- **github (main 分支)**：自动 PR 流程——建 `auto/<short-sha>` feature branch → `gh pr create` → 等 CI → admin self-merge → 删 branch → sync 本地和其他 remote。需要 gh CLI 已认证；未认证时回退到打印手动 PR URL，让你网页点 merge 后再跑同步命令。
-- **github (非 main 分支)**：直接 push（Rulesets 只拦 main）
-- 单个 remote 失败不中断后续。任一失败给针对性修复建议（VPN / SSH / 代理 / gh auth 等）。
+**关于 `scripts/push-all.sh`**（2026-08-11 拓扑变更后重写）：
+- **第一步永远是 `validate.py`**，红了直接 exit 2 不推。公开镜像不再强制 PR + CI 绿，所以这是唯一一道会拦住你的内容门禁。
+- **private**：当前分支直推。这是开发主仓库，所有分支都进这里。
+- **origin / gitee**：只在当前分支是 `main` 时发布，推的是本地 `main`。镜像上只应存在 `main` 一个分支。
+- `--no-publish` 只推 private（`main` 上也不发）；`--publish` 强制发布，但非 `main` 分支会被拒。
+- 最后跑 `check_remote_sync.py --dev-remote private` 复核拓扑。**「镜像落后于 private」是 NOTE 不是错**——那是待发布状态；「镜像领先于 private」才是真问题。
+- 单个 remote 失败不中断后续，任一失败给针对性修复建议（代理 / SSH / Ruleset 等）。
 
 ### 2.2 改"内嵌副本"的内容
 
@@ -405,7 +407,7 @@ Cheat Sheet column without re-inferring from filesystem state.
 - 缺陷编号 `D-NNN` 关联（缺陷记录是下游项目的产物）
 - 中英文双语对照（仓库历史一直是英文，单维护者无需翻译）
 
-如果 commit 信息违反本规范、又已经推到三个 remote，**不要 `--amend` + force push** 改历史——力气大于收益，下个 commit 写对即可。
+如果 commit 信息违反本规范、又已经推出去了，**不要 `--amend` + force push** 改历史——力气大于收益，下个 commit 写对即可。
 
 ---
 
@@ -584,7 +586,8 @@ chmod +x .git/hooks/pre-push
 >
 > **判据是"所有能连上的来源是否一致"，不是"能不能连上"**：连不上只报 WARN 不拦你，
 > 连上了却对不上才是 FAIL。它也把**本地**算作一个来源——促成这条门禁的那次事故，
-> 恰恰是三个 remote 彼此完全一致、而它们全都落后于本地。
+> 恰恰是所有 remote 彼此完全一致、而它们全都落后于本地。这条在新拓扑下依然成立：
+> 「本地领先于 private」现在是显式 FAIL。
 
 ### 6.4 CI（持续集成）
 

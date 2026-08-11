@@ -2,6 +2,33 @@
 
 > 只记录**下游会感知到**的跨项目影响。一行一条，按日期倒序，前缀 `BREAKING:` / `ADD:` / `DEL:` / `FIX:`。BREAKING 必须附下游迁移命令。详细约定见 [`MAINTENANCE.md`](MAINTENANCE.md) §7.2。
 
+## 2026-08-11 · 公开仓库历史改写 + 开发/发布分离
+
+> **registry URL、模板 id、`.trellis/spec/` 内容全部不变。** 用 `trellis init` 的下游项目
+> 不需要做任何事——它每次都重新 clone。**只有 clone 过本仓库本身的人受影响。**
+
+- BREAKING: **公开仓库的 git 历史被改写**（删库重建）。`docs/principles.md` 的两个 commit
+  里点名了三个**私有**下游仓库（连同 spec 路径和行数），用来论证副本增殖；仓库开源后
+  这属于泄漏。现已替换为 `<downstream-mcu-framework-repo>` 这类占位符，旧 commit 不再存在
+  （实测 `164bfd2` 返回 `422 No commit found`）。**全部 commit hash 因此改变。**
+  - 下游迁移（**只针对 clone 过本仓库的人**）：
+    ```bash
+    git fetch origin && git reset --hard origin/main   # 不要 merge，会把旧历史又拉回来
+    ```
+    本地有未推送的改动就先 `git format-patch` 存出来，reset 后再 apply。
+  - 用 `trellis init -r <registry-url>` 的项目：**无需任何操作**。
+- ADD: **开发仓与发布镜像分离**。日常开发在一个**私有**仓库进行，GitHub / Gitee 两个公开
+  仓库变成单向发布镜像，只接收 `main`。对下游没有影响，但意味着**公开仓的提交是批次到达的**，
+  不再是每次改动都实时可见。
+  - 外部 issue / PR 仍然走公开的 GitHub 仓库，照常提，只是合并后会从私有仓发布回来。
+- DEL: 公开仓 `main` 的 **Ruleset 不再强制 PR 和 CI 绿**，只保留「禁 force-push + 禁删分支」。
+  内容门禁前移到推送之前（`scripts/validate.py`，`push-all.sh` 第一步 + pre-push hook 都跑），
+  公开仓 CI 变为事后校验。
+- ADD: `scripts/validate.py` §8b —— 全树扫描已登记的私有仓库名，命中即红。名字 base64
+  存放，脚本本身不明文泄漏也不会自己触发自己。这类论证今后写泛称，真名放 `docs/PRD.local.md`
+  （`*.local.md` 已 gitignore）。
+- ADD: `docs/PRD.md` —— 一页看清目标 / 范围 / 现状 / 下一步（维护者文档，不下发）。
+
 ## 2026-08-10 · 重组（第二批）
 
 > 仓库更名并按层重组：`trellis-mcu-templates` → **`mantaxray-dev-workflow`**。

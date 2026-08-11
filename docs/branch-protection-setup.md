@@ -1,63 +1,106 @@
 # Branch Protection 配置
 
-> 给希望"接手维护本仓库"的人保留一道审核闸门。Owner（你自己）也建议走 PR 流程，避免直接推 main 时绕过 CI。
+> **2026-08-11 拓扑变更后重写。** 现在有三个远端，角色不同，保护规则也不同：
 >
-> 优先级：**GitHub (origin) > Gitee**。
+> | 远端 | 角色 | 保护目标 |
+> |---|---|---|
+> | `private`（GitHub 私有） | **开发主仓库**，所有分支 | 几乎不设——这是干活的地方，挡自己没意义 |
+> | `origin`（GitHub 公开） | **发布镜像**，只收 `main` | 防意外：禁 force-push、禁删分支 |
+> | `gitee`（Gitee 公开） | 发布镜像，国内 registry 入口 | 同上 |
 >
-> **这个优先级在 2026-08 反过来了。** 原先内网 Gitea 是主战场、GitHub 因为
-> free personal + private 而没有服务端保护；现在仓库已开源为 public，
-> **Rulesets 对 public 仓库正常生效**，GitHub 成了唯一真正强制的那道闸门。
-> 同时内网 Gitea 已从本仓库移除——这是个人仓库，没有理由备份到公司服务器。
+> **不再强制 PR + CI 绿。** 原因：公开仓已经不是干活的地方，内容单向从私有仓推过去；
+> 在一个只收发布结果的镜像上强制 PR，等于给自己加一圈没有审核者的仪式。
+> 真正的门禁前移到了推送之前——`scripts/validate.py`（`push-all.sh` 第一步、pre-push
+> hook、以及公开仓 CI 的事后校验三处都跑）。
 >
-> 注意服务端保护被绕过时，**本地 pre-push hook + 个人讨厌 force push 的习惯**仍然是有效的最后一道防线。
+> 服务端保护被绕过时，**本地 pre-push hook** 仍然是最后一道防线。
 
-## 推荐的保护规则
+## 公开镜像（origin / gitee）要什么
 
-| 规则 | 必要性 |
-|---|---|
-| 直接 push 到 `main` 被拦截（包括 owner） | 强烈推荐 |
-| 必须经过 PR 才能合并 | 强烈推荐 |
-| Validator CI 必须绿才能合并 | 强烈推荐 |
-| 至少 1 个 reviewer approve 才能合并 | 推荐（仅你 owner 时可选） |
-| 禁止 force push 到 `main` | 必须 |
-| 禁止删除 `main` | 必须 |
+| 规则 | 必要性 | 为什么 |
+|---|---|---|
+| 禁止 force push 到 `main` | **必须** | 下游按 registry URL clone，历史被改写会让他们的本地状态错乱 |
+| 禁止删除 `main` | **必须** | 手滑代价太大，且没有任何正当场景 |
+| 强制 PR / CI 绿 | 不要 | 发布是单向推送，PR 只会挡住发布本身 |
 
----
+> **例外：真要改写公开历史时**（比如 2026-08-11 那次去敏），必须先去
+> Settings → Rules 把规则临时停用，改完立刻恢复。这道摩擦是故意的——
+> 改写公开历史应该是个需要动手关闸的动作，不是顺手就能干成的事。
 
-## Gitee  —— 可选，镜像保护
+### GitHub (origin)
 
-1. 打开仓库 → **管理** → **分支管理**
-2. 找到 `main` 分支，点击 **保护**
-3. 设置：
-   - ✅ **仅 Owner / Admin 可推送**
-   - ✅ **不允许强推（force push）**
-   - ✅ **不允许删除**
-4. 如果团队加了协作者，再去「PR 设置」要求 N 个 approve
-
-> Gitee Actions 的状态检查可能需要单独配置。本仓库 CI 主战场在 GitHub Actions，这里跳过 status check，靠人工 review 即可。
-
----
-
-## GitHub (origin)  —— 唯一强制生效的闸门
-
-仓库开源为 **public** 之后，**Repository Rulesets 正常生效**（限制只针对 free personal
-account 的 *private* 仓库）。本仓库的 Rulesets 已启用，实测有效：强制 PR、`validate` CI
-绿才能合并、禁止直推与删除 `main`。
+Rulesets 对 public 仓库正常生效（限制只针对 free personal account 的 *private* 仓库）。
 
 1. 仓库 → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**
-2. **Target**: `main`（Include default branch）
-3. 勾选：
+2. **Target**: Include default branch
+3. 只勾这两条：
    - ✅ **Restrict deletions**
    - ✅ **Block force pushes**
-   - ✅ **Require a pull request before merging**
-   - ✅ **Require status checks to pass** → 加 `validate`
-4. **Enforcement status** 设为 **Active**（不是 Evaluate）
+4. **Enforcement status** 设为 **Active**（不是 Evaluate——Evaluate 只记录不拦截）
+5. **Bypass list 留空。** 加了自己就等于没有这道规则。
 
-> **Bypass list 留空还是加自己？** 加了自己就能 `gh pr merge --admin` 自助合并
-> （`scripts/push-all.sh` 的自动流程依赖这条）。单人维护时这是合理的：
-> 闸门的作用是**逼你走 PR 让 CI 跑一遍**，不是防你自己。
+用 API 一次配好（和网页操作等价）：
 
-### 历史备注
+```bash
+gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
+{
+  "name": "main protection (mirror)",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [ { "type": "deletion" }, { "type": "non_fast_forward" } ],
+  "bypass_actors": []
+}
+EOF
+```
+
+### Gitee
+
+1. 仓库 → **管理** → **分支设置**
+2. `main` 分支设为**保护分支**：
+   - ✅ 仅 Owner / Admin 可推送
+   - ✅ 不允许强推（force push）
+   - ✅ 不允许删除
+
+> Gitee Actions 的状态检查这里不配。CI 主战场在 GitHub Actions。
+
+## 私有主仓库（private）要什么
+
+**建议什么都不设。** 这是日常干活的仓库，`main` 直推、分支随便建删、需要时 force-push
+整理历史，都是正常操作。给它加闸门只会让你养成 `--no-verify` 的习惯，那才是真的危险。
+
+内容安全靠的是别处：pre-push hook 跑 `validate.py`，其中 §8b 会全树扫描已登记的私有
+仓库名——**在推向公开镜像之前就拦住**，而不是指望某条分支规则。
+
+## 验证配完没
+
+```bash
+# 1. 普通推送应该通（发布路径不能被自己挡住）
+git push origin main
+git push gitee main
+
+# 2. 回退式 force push 应该被拒
+git push --force origin main~1:main
+git push --force gitee main~1:main
+```
+
+第 1 步不通 = 规则配错了，发布会被自己挡住；第 2 步通了 = 保护没生效。
+本仓库 GitHub 侧实测输出：
+
+```
+! [remote rejected] main~1 -> main (push declined due to repository rule violations)
+```
+
+## 紧急绕过
+
+- **GitHub**：Settings → Rules → Rulesets → 该 ruleset → Enforcement 改成 **Disabled**，
+  处理完立刻改回 Active
+- **Gitee**：管理 → 分支设置 → 取消保护，处理完恢复
+
+**不要养成 `--no-verify` 习惯**——本地 pre-push hook 是内容门禁（`validate.py` 在里面跑），
+跳过它就等于跳过了唯一一道会检查"有没有把私有仓库名带出去"的检查。
+
+## 历史备注
 
 2026-06 时本仓库还是 private + free personal，那种组合下 GitHub 两套机制都不强制：
 
@@ -66,37 +109,6 @@ account 的 *private* 仓库）。本仓库的 Rulesets 已启用，实测有效
 | Branch protection rules（老版） | ⚠️ 可创建但**不强制执行** | ✅ 强制 |
 | Repository Rulesets（新版） | ❌ 完全不可用 | ✅ 强制 |
 
-当时的结论是"靠本地 pre-push hook 兜底"。**开源之后这条限制就不存在了**，
-但如果你以后再建 private 个人仓库，上表仍然适用。
-
----
-
-## 验证配完没
-
-最简单的方式：
-
-```bash
-# 1. 在本地 main 上做个无意义的小改动
-echo "" >> README.md
-git add README.md && git commit -m "test: verify branch protection"
-
-# 2. 试着直接推
-git push origin main         # GitHub 应该被拒绝（Rulesets）
-git push gitee main          # Gitee 应该被拒绝
-
-# 3. 撤销刚才的 test commit
-git reset --hard HEAD~1
-```
-
-两个都该被拒。**哪个推上去了，就是哪个的保护没生效**，回去检查规则——注意 Rulesets 的 Enforcement status 必须是 Active 而不是 Evaluate，Evaluate 只记录不拦截。
-
----
-
-## 紧急绕过
-
-如果出现真正的紧急情况（CI 跑不通且必须立刻 push），可以临时关掉 branch protection：
-- Gitea: Settings → Branches → 该规则旁边 **Disable** / 删除，处理完立刻恢复
-- Gitee: 类似操作
-- GitHub: 它本来就不强制，不用处理
-
-**不要养成 `--no-verify` 习惯**——本地 pre-push hook 可以跳过，但服务端 branch protection 是最后一道防线（在它真能强制的 remote 上）。
+当时的结论是"靠本地 pre-push hook 兜底"。开源之后这条限制不存在了，
+但**新建的 `private` 仓库正好落回这一格**——所以上面说"私有仓不设保护"不只是选择，
+在 free personal + private 下本来也强制不了。再建私有个人仓库时记得这张表。

@@ -60,7 +60,9 @@
 | trellis 行为断言的唯一数据源 + 实测门禁 | `scripts/trellis-compat.json` + `check_trellis_compat.py` | ✅ 校准至 0.6.14 |
 | 远端一致性检查（本地也算一个来源） | `scripts/check_remote_sync.py`、`push-all.sh` | ✅ |
 | 双镜像分发（GitHub 主 + Gitee 国内） | README B1 表 | ✅ 两个镜像均被 `--with-template` 实测覆盖 |
-| main 分支保护（强制 PR + CI 绿 + 禁直推） | GitHub Rulesets | ✅ 开源为 public 后生效 |
+| 私有开发仓 + 公开发布镜像的单向拓扑 | `private` / `origin` / `gitee`，`push-all.sh` | ✅ 2026-08-11 起 |
+| 私有仓库名不外泄 | `validate.py` §8b 全树扫描 | ✅ 反向验证过 |
+| 公开镜像 `main` 保护（禁 force-push + 禁删分支） | GitHub Rulesets / Gitee 分支设置 | ✅ 双向反向验证过 |
 | 维护者文档（维护 SOP / 变更记录 / 坑点回流 / 外部知识库 / 手工 fallback / 原则论证） | `docs/` | ✅ 不随 `trellis init` 下发 |
 
 **最近一轮大重组**（2026-08-10）：仓库更名 `trellis-mcu-templates` → `mantaxray-dev-workflow`，
@@ -131,7 +133,9 @@
 |---|---|---|
 | trellis CLI（当前 0.6.14） | 上游破坏性变更让文档静默过期 | `trellis-compat.json` 集中断言 + 实测门禁；升级流程见 `MAINTENANCE.md` §2.6 |
 | `trellis init` 静默失败 | 打错 `-t` 会装上 fullstack spec 且退出码 0 | README 显式警告 + 门禁识别 fallback；**不要拿 `$?` 写自动化** |
-| GitHub / Gitee 双镜像漂移 | 下游按镜像 clone 到旧内容 | `check_remote_sync.py`（本地也算一个来源）接在 `push-all.sh` 之后 |
+| GitHub / Gitee 双镜像漂移 | 下游按镜像 clone 到旧内容 | `check_remote_sync.py` 断言两个镜像互相一致、且都是私有仓的祖先；接在 `push-all.sh` 之后 |
+| 公开仓不再强制 PR + CI 绿 | 没跑 `validate.py` 就发布出去 | 门禁前移：`push-all.sh` 第一步 + pre-push hook + 公开仓 CI 事后校验，三处都跑 |
+| 论证要引用下游私有项目 | 仓库开源，写着写着就把私有仓库名带出去了 | 泛称 + `docs/PRD.local.md` + `validate.py` §8b。**2026-08-11 之前漏过一次，已改写历史清除** |
 | 改名重定向 | GitHub/Gitee 的旧名重定向暂时有效但会失效 | 下游尽快改 registry URL，**不要依赖重定向** |
 | 单人维护 | 长期不动 → 模板落后于下游实践 | `MAINTENANCE.md` §10 的节奏表；每完成一个下游项目走一次回流 |
 | 生成物与源漂移 | 有人直接改 `specs/` | `validate.py` 断言"提交的 == 重新合成的"，CI 强制。**改源，不要改产物。** |
