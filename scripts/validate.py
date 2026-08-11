@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -83,26 +84,26 @@ readme_zh = read_text("README.zh-CN.md")
 index_text = read_text("index.json")
 skill = read_text("skills/mcu-bootstrap/SKILL.md")
 checklist = read_text("docs/bootstrap-checklist.md")
-version_control = read_text("specs/mcu-stm32-base/firmware/version-control.md")
-version_control_git = read_text("specs/mcu-stm32-base/firmware/version-control-git.md")
-version_control_svn = read_text("specs/mcu-stm32-base/firmware/version-control-svn.md")
-coding_standard = read_text("specs/mcu-stm32-base/firmware/coding-standard.md")
-pitfalls = read_text("specs/mcu-stm32-base/firmware/pitfalls.md")
-pitfalls_index = read_text("specs/mcu-stm32-base/firmware/pitfalls-index.md")
-firmware_index = read_text("specs/mcu-stm32-base/firmware/index.md")
-project_context = read_text("specs/mcu-stm32-base/firmware/project-context.md")
-directory_structure = read_text("specs/mcu-stm32-base/firmware/directory-structure.md")
-verification = read_text("specs/mcu-stm32-base/firmware/verification.md")
-memory_placement = read_text("specs/mcu-stm32-base/firmware/memory-placement.md")
-uart_dma_protocol = read_text("specs/mcu-stm32-base/firmware/uart-dma-protocol.md")
-freertos_ownership = read_text("specs/mcu-stm32-base/firmware/freertos-task-ownership.md")
-ui_display = read_text("specs/mcu-stm32-base/firmware/ui-display.md")
-storage_persistence = read_text("specs/mcu-stm32-base/firmware/storage-persistence.md")
-command_contracts = read_text("specs/mcu-stm32-base/firmware/command-contracts.md")
-guides_index = read_text("specs/mcu-stm32-base/guides/index.md")
-data_flow_guide = read_text("specs/mcu-stm32-base/guides/firmware-data-flow-guide.md")
-reuse_guide = read_text("specs/mcu-stm32-base/guides/firmware-reuse-guide.md")
-task_process = read_text("specs/mcu-stm32-base/guides/task-process.md")
+version_control = read_text("domains/mcu/version-control.md")
+version_control_git = read_text("principles/commit-convention.md")
+version_control_svn = read_text("domains/mcu/version-control-svn.md")
+coding_standard = read_text("domains/mcu/coding-standard.md")
+pitfalls = read_text("domains/mcu/pitfalls.md")
+pitfalls_index = read_text("domains/mcu/pitfalls-index.md")
+firmware_index = read_text("domains/mcu/index.md")
+project_context = read_text("domains/mcu/project-context.md")
+directory_structure = read_text("domains/mcu/directory-structure.md")
+verification = read_text("principles/verification.md")
+memory_placement = read_text("domains/mcu/memory-placement.md")
+uart_dma_protocol = read_text("domains/mcu/uart-dma-protocol.md")
+freertos_ownership = read_text("domains/mcu/freertos-task-ownership.md")
+ui_display = read_text("domains/mcu/ui-display.md")
+storage_persistence = read_text("domains/mcu/storage-persistence.md")
+command_contracts = read_text("domains/mcu/command-contracts.md")
+guides_index = read_text("domains/mcu/guides-index.md")
+data_flow_guide = read_text("principles/cross-layer-thinking.md")
+reuse_guide = read_text("principles/reuse-thinking.md")
+task_process = read_text("bindings/trellis/task-process.md")
 feedback_loop = read_text("docs/pitfall-feedback-loop.md")
 external_kb = read_text("docs/external-knowledge-base.md")
 push_all = read_text("scripts/push-all.sh")
@@ -169,7 +170,7 @@ assert_not_contains(generic_template_text, "|".join(toolchain_default_patterns),
 # 4. README.md checks
 # ---------------------------------------------------------------------------
 
-for tid in ("mcu-stm32-base", "mcu-bootstrap"):
+for tid in ("mcu-base", "mcu-bootstrap"):
     assert_contains(readme, re.escape(tid), f"README.md does not mention template id '{tid}'")
 
 assert_not_contains(readme, r"192\.168\.", "README.md should not hard-code an internal registry IP")
@@ -189,7 +190,7 @@ assert_contains(readme, r"README\.zh-CN\.md",
                 "README.md should link to the Chinese counterpart")
 assert_contains(readme_zh, r"README\.md",
                 "README.zh-CN.md should link back to the English counterpart")
-for tid in ("mcu-stm32-base", "mcu-bootstrap"):
+for tid in ("mcu-base", "mcu-bootstrap"):
     assert_contains(readme_zh, re.escape(tid), f"README.zh-CN.md does not mention template id '{tid}'")
 
 
@@ -422,7 +423,28 @@ for host_name, host_text in (("SKILL.md", skill), ("bootstrap-checklist.md", che
 
 
 # ---------------------------------------------------------------------------
-# 8. Report
+# 8. specs/ must match a fresh compose
+# ---------------------------------------------------------------------------
+# Everything above checks the SOURCES under principles/ domains/ bindings/, so an
+# author gets the error pointed at the file they edit. specs/ is generated and
+# committed (a registry serves real files), which makes drift possible -- someone
+# edits the artefact, or edits a source and forgets to recompose. This closes that.
+
+_compose = subprocess.run(
+    [sys.executable, str(REPO_ROOT / "scripts" / "compose.py"), "--check"],
+    capture_output=True, text=True, encoding="utf-8", errors="replace",
+)
+if _compose.returncode != 0:
+    for line in (_compose.stdout + _compose.stderr).splitlines():
+        line = line.strip()
+        if line.startswith("FAIL"):
+            fail(f"compose: {line[4:].strip()}")
+    if not any(f.startswith("compose:") for f in FAILURES):
+        fail("compose --check failed; run `python scripts/compose.py`")
+
+
+# ---------------------------------------------------------------------------
+# 9. Report
 # ---------------------------------------------------------------------------
 
 if FAILURES:

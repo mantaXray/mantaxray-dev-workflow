@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "可安装模板的合成清单——本文件是「哪个源文件出现在哪个模板的哪个位置」的唯一数据源。",
+    "",
+    "为什么需要合成：`trellis init` 只认一个 -t（已实测并登记在 scripts/trellis-compat.json），",
+    "所以每个可安装模板必须自包含「原则 + 一个领域 + 一套绑定」。手工把原则复制进每个模板，",
+    "就是在仓库内部重新制造副本增殖——那正是这次重组要消灭的东西。改用生成：",
+    "源按层组织（principles / domains / bindings），产物由 scripts/compose.py 写进 specs/。",
+    "",
+    "产物路径刻意保持重组前的布局（firmware/ + guides/），所以下游 spec 之间的相对链接",
+    "一行都不用改，已 init 的项目也不会因为这次重组而断链。",
+    "",
+    "`layer` 只是给人看的分层标注；`from` 才是真正的源路径。",
+    "带 `todo` 的条目是「文件内部混了两层、还没拆」——先整文件归位，拆分是下一步，",
+    "写在这里是为了不让它变成沉默的技术债。"
+  ],
+
+  "templates": {
+    "mcu-base": {
+      "id": "mcu-base",
+      "name": "MCU Base Spec",
+      "replaces": "mcu-stm32-base",
+      "files": [
+        { "to": "firmware/verification.md",            "from": "principles/verification.md",            "layer": "principle", "todo": "构建命令那节属领域层，待拆到 domains/mcu/" },
+        { "to": "firmware/version-control-git.md",     "from": "principles/commit-convention.md",       "layer": "principle" },
+        { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/firmware-reuse-guide.md",      "from": "principles/reuse-thinking.md",          "layer": "principle" },
+        { "to": "guides/firmware-data-flow-guide.md",  "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
+
+        { "to": "guides/claude-codex-collaboration.md","from": "bindings/trellis/role-split.md",        "layer": "binding",   "todo": "§1 分工原则属原则层；模型名应参数化，待拆" },
+        { "to": "guides/task-process.md",              "from": "bindings/trellis/task-process.md",      "layer": "binding" },
+
+        { "to": "firmware/version-control.md",         "from": "domains/mcu/version-control.md",        "layer": "mixed",     "todo": "§2 分支纪律属原则层，§1/§3 属领域层，待拆" },
+        { "to": "firmware/version-control-svn.md",     "from": "domains/mcu/version-control-svn.md",    "layer": "domain" },
+        { "to": "firmware/coding-standard.md",         "from": "domains/mcu/coding-standard.md",        "layer": "domain" },
+        { "to": "firmware/command-contracts.md",       "from": "domains/mcu/command-contracts.md",      "layer": "domain" },
+        { "to": "firmware/directory-structure.md",     "from": "domains/mcu/directory-structure.md",    "layer": "domain" },
+        { "to": "firmware/freertos-task-ownership.md", "from": "domains/mcu/freertos-task-ownership.md","layer": "domain" },
+        { "to": "firmware/index.md",                   "from": "domains/mcu/index.md",                  "layer": "domain" },
+        { "to": "firmware/memory-placement.md",        "from": "domains/mcu/memory-placement.md",       "layer": "domain" },
+        { "to": "firmware/pitfalls.md",                "from": "domains/mcu/pitfalls.md",               "layer": "mixed",     "todo": "PIT-SYNC / PIT-DOC 属原则层，待拆" },
+        { "to": "firmware/pitfalls-index.md",          "from": "domains/mcu/pitfalls-index.md",         "layer": "domain" },
+        { "to": "firmware/project-context.md",         "from": "domains/mcu/project-context.md",        "layer": "domain" },
+        { "to": "firmware/storage-persistence.md",     "from": "domains/mcu/storage-persistence.md",    "layer": "domain" },
+        { "to": "firmware/uart-dma-protocol.md",       "from": "domains/mcu/uart-dma-protocol.md",      "layer": "domain" },
+        { "to": "firmware/ui-display.md",              "from": "domains/mcu/ui-display.md",             "layer": "domain" },
+        { "to": "guides/debug-symptom-index.md",       "from": "domains/mcu/debug-symptom-index.md",    "layer": "domain" },
+        { "to": "guides/index.md",                     "from": "domains/mcu/guides-index.md",           "layer": "domain" }
+      ]
+    }
+  }
+}

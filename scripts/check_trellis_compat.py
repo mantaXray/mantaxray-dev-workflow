@@ -107,7 +107,16 @@ def check_mirrors(tmp: Path, expect: dict) -> None:
                  f"  depended on by: {', '.join(spec['used_by'])}")
             continue
         spec_dir = project / ".trellis" / "spec"
-        if not (spec_dir / "firmware").is_dir() or not (spec_dir / "guides").is_dir():
+        fallback = expect["template_not_found_is_silent"]["fallback_markers"]
+        hit = [m for m in fallback if (spec_dir / m).is_dir()]
+        if hit:
+            # `trellis init` exits 0 on an unknown template id and installs the built-in
+            # fullstack spec instead. Checking merely that "a spec appeared" would pass here.
+            fail(f"unknown_host_registry_is_cloned: {mirror} fell back to the built-in "
+                 f"fullstack spec ({'/'.join(hit)} present) — the template id is not on that "
+                 f"mirror yet, and trellis reports this only on stdout with exit code 0\n"
+                 f"  depended on by: {', '.join(spec['used_by'])}")
+        elif not (spec_dir / "firmware").is_dir() or not (spec_dir / "guides").is_dir():
             fail(f"unknown_host_registry_is_cloned: {mirror} installed but "
                  f"firmware/ or guides/ is missing — partial or wrong download\n"
                  f"  depended on by: {', '.join(spec['used_by'])}")

@@ -1,4 +1,4 @@
-# trellis-mcu-templates 维护手册
+# mantaxray-dev-workflow 维护手册
 
 > 本文档同时给两类读者看：
 > - **你**（人类 supervisor）——看顶部「Supervisor 模式」一节就够了，知道怎么喊 AI 干活
@@ -123,10 +123,10 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 
 ## 0. 这是什么仓库
 
-**trellis-mcu-templates** 是一个 Trellis 模板 registry，专门给 MCU 固件项目用。下游项目通过：
+**mantaxray-dev-workflow** 是一个 Trellis 模板 registry，专门给 MCU 固件项目用。下游项目通过：
 
 ```bash
-trellis init -t mcu-stm32-base -r <registry-url>
+trellis init -t mcu-base -r <registry-url>
 ```
 
 把 `.trellis/spec/`（spec 知识库）拉到自己项目根；`mcu-bootstrap`（`type: skill`）的
@@ -150,11 +150,11 @@ trellis init -t mcu-stm32-base -r <registry-url>
 ## 1. 仓库目录结构
 
 ```
-trellis-mcu-templates/
+mantaxray-dev-workflow/
 ├── index.json                    # 模板清单，trellis 用这个发现可装的模板
 ├── README.md                     # 给下游用户看的入门
 ├── specs/                        # ← trellis init 会装到下游 .trellis/spec/
-│   └── mcu-stm32-base/
+│   └── mcu-base/
 │       ├── firmware/             #   AI 任务时读的规则
 │       └── guides/               #   AI 流程导航/协同规则
 ├── skills/                       # ← trellis init 会装到下游 .claude/skills/ 或 .codex/skills/
@@ -197,23 +197,23 @@ trellis-mcu-templates/
 
 ```bash
 # 1. 改文件
-# (在编辑器里改 specs/mcu-stm32-base/firmware/pitfalls.md)
+# (在编辑器里改 domains/mcu/pitfalls.md)
 
 # 2. 本地验证
 python scripts/validate.py
 
 # 3. 通过后提交
-git add specs/mcu-stm32-base/firmware/pitfalls.md
+git add domains/mcu/pitfalls.md
 git commit -m "fix(pitfalls): clarify PIT-DMA-001 boundary"
 
-# 4. 推送到所有 remote（私有 Git 镜像 + Gitee + GitHub）
+# 4. 推送到所有 remote（GitHub + Gitee）
 bash scripts/push-all.sh
 ```
 
 **绝对不要在 validator 红的时候 push**。validator 红意味着仓库不自洽，下游 `trellis init` 拉到的内容会有问题。
 
 **关于 `scripts/push-all.sh`**：
-- **origin / gitee**：直接 push（这两个 remote 允许 owner force push）
+- **gitee**：直接 push（个人镜像，允许 force push）
 - **github (main 分支)**：自动 PR 流程——建 `auto/<short-sha>` feature branch → `gh pr create` → 等 CI → admin self-merge → 删 branch → sync 本地和其他 remote。需要 gh CLI 已认证；未认证时回退到打印手动 PR URL，让你网页点 merge 后再跑同步命令。
 - **github (非 main 分支)**：直接 push（Rulesets 只拦 main）
 - 单个 remote 失败不中断后续。任一失败给针对性修复建议（VPN / SSH / 代理 / gh auth 等）。
@@ -250,11 +250,11 @@ git push
 ### 2.3 加一条新 MCU 坑点
 
 ```bash
-# 1. specs/mcu-stm32-base/firmware/pitfalls.md
+# 1. domains/mcu/pitfalls.md
 #    在合适的分类下加一条新条目，分配稳定 ID：PIT-<AREA>-<NNN>
 #    例如新增 PIT-DMA-003
 
-# 2. specs/mcu-stm32-base/firmware/pitfalls-index.md
+# 2. domains/mcu/pitfalls-index.md
 #    在快速索引和（如果适用）症状入口里加一行链接到新 ID
 
 # 3. 检查 pitfalls.md 该分类是否已超过 10 条
@@ -277,15 +277,15 @@ git commit -am "feat(pitfalls): add PIT-DMA-003 (xxx)"
 
 ```bash
 # 1. 写文件
-#    specs/mcu-stm32-base/firmware/can-bus.md
+#    domains/mcu/can-bus.md
 
 # 2. 把它挂到触发表
-#    编辑 specs/mcu-stm32-base/firmware/index.md
+#    编辑 domains/mcu/index.md
 #    在 "Tier 2 — 按变更类型触发" 表格里加一行
 
 # 3. validate.py 如果想为新文件加存在性断言
 #    编辑 scripts/validate.py，在第 6 节加：
-#    can_bus = read_text("specs/mcu-stm32-base/firmware/can-bus.md")
+#    can_bus = read_text("domains/mcu/can-bus.md")
 #    assert_contains(can_bus, "<某个稳定关键词>", "can-bus.md 应包含 xxx")
 #    并把 can_bus 加进 generic_template_text 列表
 
@@ -344,7 +344,7 @@ git commit -am "chore(compat): verify templates against trellis 0.6.x"
 
 ### 2.7 Commit 信息规范（元仓库自身）
 
-> 本节只约束**本元仓库**的 commit 格式。下游 MCU 项目走 `specs/mcu-stm32-base/firmware/version-control-git.md` §2（结论式正文：分级条目、实测证据、确认无误的部分、做不到的部分、缺陷编号），那是另一套，**不要套用到这里**。
+> 本节只约束**本元仓库**的 commit 格式。下游 MCU 项目走 `principles/commit-convention.md` §2（结论式正文：分级条目、实测证据、确认无误的部分、做不到的部分、缺陷编号），那是另一套，**不要套用到这里**。
 
 **风格：Conventional Commits 标题 + Tpope 50/72 body 规则，英文。**
 
@@ -421,8 +421,8 @@ doc/pitfalls.md            (项目现场细节，不上模板)
     ↓ 判断"是 MCU 通病"
     ↓ 去敏：去掉项目代号/寄存器编号/客户信息/具体路径
     ↓
-specs/mcu-stm32-base/firmware/pitfalls.md  (加 PIT-XXX-NNN 条目)
-specs/mcu-stm32-base/firmware/pitfalls-index.md  (加索引行)
+domains/mcu/pitfalls.md  (加 PIT-XXX-NNN 条目)
+domains/mcu/pitfalls-index.md  (加索引行)
     ↓
 git push
     ↓
@@ -449,7 +449,7 @@ git push
 
 ```powershell
 cd <下游项目>
-trellis init --append -t mcu-stm32-base -r <registry-url>
+trellis init --append -t mcu-base -r <registry-url>
 ```
 
 `--append` 只补 `.trellis/spec/` 里下游缺失的新文件，**不会覆盖已存在的文件**。适合：
@@ -461,7 +461,7 @@ trellis init --append -t mcu-stm32-base -r <registry-url>
 
 ```powershell
 # 不要直接 --overwrite。先 diff
-git -C <模板仓库本地路径> show HEAD:specs/mcu-stm32-base/firmware/coding-standard.md > /tmp/template-version.md
+git -C <模板仓库本地路径> show HEAD:domains/mcu/coding-standard.md > /tmp/template-version.md
 diff /tmp/template-version.md .trellis/spec/firmware/coding-standard.md
 
 # 手动 merge：把模板新内容合到下游版本，保留下游的项目特化
@@ -471,7 +471,7 @@ diff /tmp/template-version.md .trellis/spec/firmware/coding-standard.md
 **永远不要**：
 
 ```powershell
-trellis init --overwrite -t mcu-stm32-base ...  # 会丢掉下游所有项目特化
+trellis init --overwrite -t mcu-base ...  # 会丢掉下游所有项目特化
 ```
 
 除非**百分百确认**下游没有本地化改动。
@@ -571,7 +571,7 @@ chmod +x .git/hooks/pre-push
 之后每次 `git push` 会自动跑 validator。挂了就推不上去。
 
 > **不要把 `check_remote_sync.py` 放进 pre-push hook。** 它要访问三个 remote，
-> 而私有镜像不挂 VPN 连不上、GitHub 不开代理连不上——**这两种情况都是常态**，
+> 而 GitHub 不开代理就连不上、Gitee 偶发抽风——**连不上是常态**，
 > 放进 hook 会变成"网络不好就推不了代码"，最后一定被 `--no-verify` 绕过去，
 > 那这道门禁就等于不存在。它已经接在 `push-all.sh` 的推送之后（§2.1），
 > 任何时候也可以单独跑：
@@ -621,7 +621,7 @@ chmod +x .git/hooks/pre-push
 ## 2026-05-28
 - ADD: `templates/` 目录 + `scripts/validate.py` Python 版 + `.github/workflows/validate.yml` CI。
 - DEL: `scripts/validate.ps1`（被 validate.py 替代）。
-- DEL: 空的 `specs/mcu-stm32-base/firmware/pitfalls/` 目录；分类拆分改为 `pitfalls-<category>.md` 同级文件。
+- DEL: 空的 `domains/mcu/pitfalls/` 目录；分类拆分改为 `pitfalls-<category>.md` 同级文件。
 ```
 
 **约定**：
@@ -647,8 +647,8 @@ chmod +x .git/hooks/pre-push
 ```
 1. README.md                                  仓库总入口，30 秒
 2. docs/MAINTENANCE.md (本文件)               维护 SOP，10 分钟
-3. specs/mcu-stm32-base/firmware/index.md     下游 AI 任务入口长啥样
-4. specs/mcu-stm32-base/firmware/pitfalls.md  模板的实际价值密度在这
+3. domains/mcu/index.md     下游 AI 任务入口长啥样
+4. domains/mcu/pitfalls.md  模板的实际价值密度在这
 5. skills/mcu-bootstrap/SKILL.md              bootstrap 流程
 6. scripts/validate.py                        一致性边界在哪
 ```

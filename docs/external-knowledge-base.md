@@ -36,10 +36,10 @@ mcu-knowledge-base/
 ## 与模板仓库的关系
 
 ```text
-trellis-mcu-templates
-  specs/mcu-stm32-base/firmware/pitfalls-index.md         # 短索引，随模板发给每个项目
-  specs/mcu-stm32-base/firmware/pitfalls.md               # 高频通用规则，随模板发给每个项目
-  specs/mcu-stm32-base/firmware/pitfalls-<category>.md    # 单分类 >10 条时的拆分文件（按需创建）
+mantaxray-dev-workflow
+  specs/mcu-base/firmware/pitfalls-index.md         # 短索引，随模板发给每个项目
+  specs/mcu-base/firmware/pitfalls.md               # 高频通用规则，随模板发给每个项目
+  specs/mcu-base/firmware/pitfalls-<category>.md    # 单分类 >10 条时的拆分文件（按需创建）
 
 mcu-knowledge-base
   pitfalls/*.md                                           # 长规则、扩展示例
@@ -76,7 +76,7 @@ mcu-knowledge-base
 
 ## Links
 
-- Template summary: `trellis-mcu-templates/specs/mcu-stm32-base/firmware/pitfalls.md`
+- Template summary: `mantaxray-dev-workflow/specs/mcu-base/firmware/pitfalls.md`
 - Related cases: `cases/YYYY-MM/<case>.md`
 ```
 

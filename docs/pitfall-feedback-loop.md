@@ -14,9 +14,9 @@ doc/pitfalls.md                         # 项目现场事实、排查过程、�
 模板内：
 
 ```text
-specs/mcu-stm32-base/firmware/pitfalls-index.md
-specs/mcu-stm32-base/firmware/pitfalls.md
-specs/mcu-stm32-base/firmware/pitfalls-<category>.md   # 单分类 >10 条时的拆分文件（按需创建）
+domains/mcu/pitfalls-index.md
+domains/mcu/pitfalls.md
+domains/mcu/pitfalls-<category>.md   # 单分类 >10 条时的拆分文件（按需创建）
 ```
 
 如果 pitfall 内容很多，不要把所有长篇复盘都塞进 `.trellis/spec`。模板 spec 只放 agent 必须提前知道的短规则、索引和链接；长篇案例、截图、日志、协议附件适合放外部知识库或独立仓库。搭建方式见 [`external-knowledge-base.md`](external-knowledge-base.md)。
@@ -42,14 +42,14 @@ specs/mcu-stm32-base/firmware/pitfalls-<category>.md   # 单分类 >10 条时的
 1. 在项目本地记录原始事实和修复过程。
 2. 抽象成一句可执行规则，放到项目 `.trellis/spec/firmware/pitfalls.md`。
 3. 任务收尾时判断是否通用。
-4. 回到模板仓库 `D:\00_Work\00_trellis-templates`，把通用条目加入 `specs/mcu-stm32-base/firmware/pitfalls.md`。
-5. 如果某分类超过 10 条，把该分类拆到 `specs/mcu-stm32-base/firmware/pitfalls-<category>.md` 同级文件，并更新核心 `pitfalls.md` 中的章节链接；否则保持在核心 `pitfalls.md`。
+4. 回到模板仓库 `D:\00_Work\00_trellis-templates`，把通用条目加入 `domains/mcu/pitfalls.md`。
+5. 如果某分类超过 10 条，把该分类拆到 `domains/mcu/pitfalls-<category>.md` 同级文件，并更新核心 `pitfalls.md` 中的章节链接；否则保持在核心 `pitfalls.md`。
 6. 更新 `pitfalls-index.md` 和必要 README。
-7. 其他已有项目用 `trellis init --append -t mcu-stm32-base -r <registry>` 补新增文件；已有同名 spec 文件时手动 diff/merge。
+7. 其他已有项目用 `trellis init --append -t mcu-base -r <registry>` 补新增文件；已有同名 spec 文件时手动 diff/merge。
 
 ## 已有 Trellis 项目如何更新
 
-- **只补新文件**：使用 `trellis init --append -t mcu-stm32-base -r <registry>`。
+- **只补新文件**：使用 `trellis init --append -t mcu-base -r <registry>`。
 - **同步已有 spec 文件的新版本**：先 diff 模板与项目本地文件，再手动 merge。不要随意 `--overwrite`，避免覆盖项目特化规则。
 - **只想引入 pitfall 知识库**：复制或 append `firmware/pitfalls-index.md`、`firmware/pitfalls.md`（以及任何已存在的 `firmware/pitfalls-<category>.md` 拆分文件），再把 `firmware/index.md` 或项目现有入口链接过去。
 

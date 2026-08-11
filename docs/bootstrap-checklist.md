@@ -1,6 +1,6 @@
 # Bootstrap Checklist
 
-> `trellis init -t mcu-stm32-base` 只能写入 `.trellis/spec/` 下的内容。本文档列出模板安装后需要完成的项目级配置。优先使用 `mcu-bootstrap` skill 自动执行；本 checklist 是手动等价流程和审计清单。
+> `trellis init -t mcu-base` 只能写入 `.trellis/spec/` 下的内容。本文档列出模板安装后需要完成的项目级配置。优先使用 `mcu-bootstrap` skill 自动执行；本 checklist 是手动等价流程和审计清单。
 >
 > 按项目实际工具链使用。IAR Embedded Workbench for Arm、STM32CubeIDE+GCC 或其他构建方式的差异在条目里单独说明。
 

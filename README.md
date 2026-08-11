@@ -2,7 +2,7 @@ English | [中文](README.zh-CN.md)
 
 ---
 
-# trellis-mcu-templates
+# mantaxray-dev-workflow
 
 > Trellis template registry for MCU firmware projects. Designed for
 > `trellis init --template ... --registry ...`.
@@ -17,16 +17,20 @@ English | [中文](README.zh-CN.md)
 > (role split and cross-review, criteria independent of implementation,
 > version control and commit rules, defect logging) that carries over
 > unchanged. The split is mapped in
-> [`specs/mcu-stm32-base/firmware/index.md`](specs/mcu-stm32-base/firmware/index.md).
-> The template id says `stm32` because that is where the silicon layer is
-> validated; GD32 and other STM32-alike parts reuse the process layer as is
-> and the silicon layer **only after checking the reference manual per item**.
+> [`domains/mcu/index.md`](domains/mcu/index.md).
+> The silicon layer is validated on STM32; GD32 and other STM32-alike parts
+> reuse the process layer as is, and the silicon layer **only after checking
+> the reference manual per item** — alike is not identical.
+>
+> Sources live in `principles/`, `domains/` and `bindings/`; everything under
+> `specs/` is generated from them by `scripts/compose.py`. Edit the source,
+> not the artefact.
 
 > **For external readers**: this repository is the Trellis template set
 > distilled from [mantaXray](https://github.com/mantaXray)'s team MCU firmware
 > practice, open-sourced under MIT for teams with similar needs. Adjust the
 > example toolchain combinations (IAR/CubeIDE either way, Git+SVN dual-track,
-> private Git mirror + GitHub/Gitee) to your situation; the pitfalls knowledge
+> GitHub + Gitee mirrors) to your situation; the pitfalls knowledge
 > base and AI collaboration rules are directly reusable.
 
 > **Who should read this?**
@@ -52,7 +56,7 @@ npm install -g trellis @openai/codex   # Codex = team default; Claude Code insta
 
 ```bash
 cd <your-mcu-project>
-trellis init -y -u <your-name> --codex -t mcu-stm32-base -r gh:mantaXray/trellis-mcu-templates
+trellis init -y -u <your-name> --codex -t mcu-base -r gh:mantaXray/mantaxray-dev-workflow
 ```
 
 > Swap `<your-mcu-project>` and `<your-name>`. Team default is `--codex`; use
@@ -96,9 +100,9 @@ Walk through this every time you start a new MCU project.
 
 | Source | Registry value | When to use |
 |---|---|---|
-| GitHub (public) | `gh:mantaXray/trellis-mcu-templates` | External users / public mirror. |
-| Gitee (public, China) | `https://gitee.com/manta-xray/trellis-mcu-templates` | Same content, much faster from mainland China. Full HTTPS URL — there is no `gitee:` shorthand. |
-| Self-hosted GitLab | `https://<your-gitlab-host>/<org>/trellis-mcu-templates` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
+| GitHub (public) | `gh:mantaXray/mantaxray-dev-workflow` | External users / public mirror. |
+| Gitee (public, China) | `https://gitee.com/manta-xray/mantaxray-dev-workflow` | Same content, much faster from mainland China. Full HTTPS URL — there is no `gitee:` shorthand. |
+| Self-hosted GitLab | `https://<your-gitlab-host>/<org>/mantaxray-dev-workflow` | Internal team server. Any unknown HTTPS host is parsed as GitLab; SSH (`git@host:org/repo`) also works. |
 
 > Gitee works because trellis resolves an unknown host to `https://<host>/<repo>.git` and clones it,
 > rather than calling a provider API — Gitee is not GitLab-API-compatible. Both mirrors are exercised
@@ -121,26 +125,36 @@ Below, `<registry-url>` is the placeholder for whichever value you picked. The a
 > ambiguous later. `--append` / `--overwrite` against an already-initialized
 > project do not need `-u` (identity is already on disk).
 
-> ⚠️ **Use only one template here: `-t mcu-stm32-base`.** Do **not** add a second
+> ⚠️ **Use only one template here: `-t mcu-base`.** Do **not** add a second
 > `-t mcu-bootstrap` to this command — for two reasons:
 >
 > 1. **`trellis init` accepts only one `-t`.** If you pass two, it keeps just the
 >    last one and silently ignores the first — so the base spec would never get
 >    installed.
-> 2. **`mcu-bootstrap` is a *skill*, not a spec**, and this version of trellis
->    (≤ v0.5.19) can't install skills yet — it would just be skipped (you'd see
->    `Template type "skill" is not supported yet`).
+> 2. **`mcu-bootstrap` is a *skill*, not a spec**, and trellis still cannot install
+>    skills from a registry — it would just be skipped. Re-verified against
+>    trellis 0.6.14 by `scripts/check_trellis_compat.py --with-template`, which
+>    asserts the skill is *not* installed; when that assertion starts failing,
+>    B3 below can go away.
 >
-> So install the spec now with `-t mcu-stm32-base`. The `mcu-bootstrap` skill is
+> So install the spec now with `-t mcu-base`. The `mcu-bootstrap` skill is
 > **optional** — add it separately in **step B3** below if you want it. (Once
 > trellis can install skills, B3 goes away.)
+
+> ⚠️ **`trellis init` exits 0 even when the template is not found.** A typo in `-t`
+> prints `Template "<id>" not found` on stdout and then installs the built-in
+> **fullstack** spec instead — you end up with `backend/` and `frontend/` in an MCU
+> project and a zero exit code. A registry that cannot be reached behaves the same
+> way: an error line, exit 0, and no `.trellis/spec/` at all. **After init, look at
+> `.trellis/spec/` and confirm you see `firmware/` — do not trust the exit code**,
+> and do not script `trellis init` on `$?` alone.
 
 **Two things to fill in before you run:**
 
 | Placeholder | What to put | Example |
 |---|---|---|
 | `<your-name>` | your developer identity (recorded in the project) | your handle, e.g. `dev01` |
-| `<registry-url>` | the value you picked in **B1** | `gh:mantaXray/trellis-mcu-templates` |
+| `<registry-url>` | the value you picked in **B1** | `gh:mantaXray/mantaxray-dev-workflow` |
 
 Pick your AI-tool mode and run:
 
@@ -150,13 +164,13 @@ Pick your AI-tool mode and run:
 cd <new-mcu-project>
 
 # Team default (Codex-only)
-trellis init -y -u <your-name> --codex -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <your-name> --codex -t mcu-base -r <registry-url>
 
 # Dual-track (Claude planning + Codex codegen)
-trellis init -y -u <your-name> --claude --codex -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <your-name> --claude --codex -t mcu-base -r <registry-url>
 
 # Claude-only
-trellis init -y -u <your-name> --claude -t mcu-stm32-base -r <registry-url>
+trellis init -y -u <your-name> --claude -t mcu-base -r <registry-url>
 ```
 
 ##### Bash
@@ -166,24 +180,24 @@ cd <new-mcu-project>
 
 # Team default (Codex-only)
 trellis init -y -u <your-name> --codex \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 
 # Dual-track
 trellis init -y -u <your-name> --claude --codex \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 
 # Claude-only
 trellis init -y -u <your-name> --claude \
-  -t mcu-stm32-base \
+  -t mcu-base \
   -r <registry-url>
 ```
 
 Layout after install:
 
 ```text
-.trellis/spec/                              <- from mcu-stm32-base (type:spec), platform-neutral
+.trellis/spec/                              <- from mcu-base (type:spec), platform-neutral
 ├── guides/
 │   ├── index.md                            # guide entry point
 │   ├── claude-codex-collaboration.md       # dual/single-track collaboration rules
@@ -241,7 +255,7 @@ Pick the version for **your** shell — PowerShell *or* Bash, not both. Either o
 
 ```powershell
 # Source: GitHub raw
-$src = "https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+$src = "https://raw.githubusercontent.com/mantaXray/mantaxray-dev-workflow/main/skills/mcu-bootstrap/SKILL.md"
 
 foreach ($base in ".codex", ".claude", ".agents") {
   if (Test-Path $base) {
@@ -254,7 +268,7 @@ foreach ($base in ".codex", ".claude", ".agents") {
 ##### Bash
 
 ```bash
-src="https://raw.githubusercontent.com/mantaXray/trellis-mcu-templates/main/skills/mcu-bootstrap/SKILL.md"
+src="https://raw.githubusercontent.com/mantaXray/mantaxray-dev-workflow/main/skills/mcu-bootstrap/SKILL.md"
 
 for base in .codex .claude .agents; do
   [ -d "$base" ] || continue
@@ -307,7 +321,7 @@ If any line is empty or missing, rerun `/mcu-bootstrap` — the skill's `MCU-BOO
 Add only new files; do not overwrite project-specific spec content:
 
 ```powershell
-trellis init --append -t mcu-stm32-base -r <registry-url>
+trellis init --append -t mcu-base -r <registry-url>
 ```
 
 Good for adding new files such as `firmware/pitfalls-index.md`,
@@ -322,7 +336,7 @@ Force overwrite is only appropriate when you are certain the local spec
 has no project-specific edits:
 
 ```powershell
-trellis init --overwrite -t mcu-stm32-base -r <registry-url>
+trellis init --overwrite -t mcu-base -r <registry-url>
 ```
 
 ## Pitfall knowledge base layout
@@ -345,7 +359,7 @@ maintains the generic knowledge base.
   in this repo (use only when AI is fully unavailable).
 
 Feedback-loop principle: record locally first, then promote a rule to
-`specs/mcu-stm32-base/firmware/pitfalls.md` after stripping project
+`domains/mcu/pitfalls.md` after stripping project
 code, register numbers, customer info, and one-off paths.
 
 ## Trellis task and session conventions
@@ -368,12 +382,12 @@ See `index.json`.
 
 | ID | Type | Scope |
 |---|---|---|
-| `mcu-stm32-base` | spec | Generic MCU firmware spec suite (AI collaboration + commit rules + coding standard + pitfalls knowledge base) |
+| `mcu-base` | spec | Generic MCU firmware spec suite (AI collaboration + commit rules + coding standard + pitfalls knowledge base) |
 | `mcu-bootstrap` | skill | One-shot post-`trellis init` wrap-up (AGENTS / .gitignore / doc / svn:ignore / version macros / git remote) |
 
 ## Compatibility constraints
 
-- `mcu-bootstrap` requires `mcu-stm32-base` to be installed.
+- `mcu-bootstrap` requires `mcu-base` to be installed.
 - Target platforms: Windows PowerShell first, with a Bash fallback.
 - Toolchain: pick per project — IAR Embedded Workbench for Arm,
   STM32CubeIDE+GCC, or any other build system.

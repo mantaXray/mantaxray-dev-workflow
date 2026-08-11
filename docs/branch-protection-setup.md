@@ -2,7 +2,12 @@
 
 > 给希望"接手维护本仓库"的人保留一道审核闸门。Owner（你自己）也建议走 PR 流程，避免直接推 main 时绕过 CI。
 >
-> 优先级：**私有 Git 镜像 (origin) > Gitee > GitHub**。Gitea 是团队真实协作的主战场，必须配；Gitee/GitHub 是个人镜像，按需配。GitHub 在 free personal + private 账户下**服务端保护机制基本不可用**（详见 §GitHub 一节），可以直接跳过它的服务端保护。
+> 优先级：**GitHub (origin) > Gitee**。
+>
+> **这个优先级在 2026-08 反过来了。** 原先内网 Gitea 是主战场、GitHub 因为
+> free personal + private 而没有服务端保护；现在仓库已开源为 public，
+> **Rulesets 对 public 仓库正常生效**，GitHub 成了唯一真正强制的那道闸门。
+> 同时内网 Gitea 已从本仓库移除——这是个人仓库，没有理由备份到公司服务器。
 >
 > 注意服务端保护被绕过时，**本地 pre-push hook + 个人讨厌 force push 的习惯**仍然是有效的最后一道防线。
 
@@ -16,25 +21,6 @@
 | 至少 1 个 reviewer approve 才能合并 | 推荐（仅你 owner 时可选） |
 | 禁止 force push 到 `main` | 必须 |
 | 禁止删除 `main` | 必须 |
-
----
-
-## 私有 Git 镜像 (origin)  —— 优先级最高，必须配
-
-团队真实协作发生在这里，没有 free/paid 限制，所有规则都能用。
-
-1. 打开仓库 → **Settings** → **Branches**
-2. **Protected Branches** 部分，点击 **Add Rule**
-3. **Branch Name**: `main`
-4. 勾选：
-   - ✅ **Enable Push Whitelist** → 只允许 owner / specific users 直接推
-   - ✅ **Enable Merge Whitelist** → 同上（控制谁能合并 PR）
-   - ✅ **Require approval from N reviewers**（按团队规模填，单人或两人时填 1）
-   - ✅ **Block on official review requests**
-   - ✅ **Block on outdated branch**
-5. 保存
-
-> Gitea 1.19+ 也支持 Gitea Actions 做 status check；如果私有 Git 镜像 开了 Actions 并跑了 validator workflow，可在 **Status Check Patterns** 里加 `validate`。如果没开 Actions，靠人工 review 也够。
 
 ---
 
@@ -52,49 +38,36 @@
 
 ---
 
-## GitHub  —— free personal + private 实质无服务端保护
+## GitHub (origin)  —— 唯一强制生效的闸门
 
-### 现实状况
+仓库开源为 **public** 之后，**Repository Rulesets 正常生效**（限制只针对 free personal
+account 的 *private* 仓库）。本仓库的 Rulesets 已启用，实测有效：强制 PR、`validate` CI
+绿才能合并、禁止直推与删除 `main`。
 
-GitHub 把两套保护机制都对 **free personal account + private 仓库**做了限制：
+1. 仓库 → **Settings** → **Rules** → **Rulesets** → **New branch ruleset**
+2. **Target**: `main`（Include default branch）
+3. 勾选：
+   - ✅ **Restrict deletions**
+   - ✅ **Block force pushes**
+   - ✅ **Require a pull request before merging**
+   - ✅ **Require status checks to pass** → 加 `validate`
+4. **Enforcement status** 设为 **Active**（不是 Evaluate）
 
-| 机制 | private + free personal | private + Pro / Team Org | public + free |
-|---|---|---|---|
-| **Branch protection rules**（老版） | ⚠️ 可创建但**不强制执行** | ✅ 强制 | ✅ 强制 |
-| **Repository Rulesets**（新版） | ❌ 完全不可用 | ✅ 强制 | ✅ 强制 |
+> **Bypass list 留空还是加自己？** 加了自己就能 `gh pr merge --admin` 自助合并
+> （`scripts/push-all.sh` 的自动流程依赖这条）。单人维护时这是合理的：
+> 闸门的作用是**逼你走 PR 让 CI 跑一遍**，不是防你自己。
 
-GitHub 自己的提示原话：
+### 历史备注
 
-- Rulesets：*"To access rulesets in a private repository, you'll need to move it to a GitHub Team organization account."*
-- Branch protection：*"Your protected branch rules for your branch won't be enforced on this private repository until you move to a GitHub Team or Enterprise organization account."*
+2026-06 时本仓库还是 private + free personal，那种组合下 GitHub 两套机制都不强制：
 
-**等价于：本仓库当前状态下 GitHub 没有服务端保护手段**。
+| 机制 | private + free personal | public + free |
+|---|---|---|
+| Branch protection rules（老版） | ⚠️ 可创建但**不强制执行** | ✅ 强制 |
+| Repository Rulesets（新版） | ❌ 完全不可用 | ✅ 强制 |
 
-### 你的三个选择
-
-1. **接受现状（推荐）**：把 GitHub 当镜像，主战场是 Gitea，本地 pre-push hook + `bash scripts/push-all.sh` 已经能挡住所有意外。GitHub 即使有人直接推也只是把镜像污染，影响不大。
-2. **付费**：GitHub Pro 个人版 $4/月 解锁 personal private 仓库的保护（Rulesets 也能用）；或者把仓库转移到 GitHub Team Organization（更适合团队协作但更贵）。
-3. **改 public**：保护规则立刻生效。Git 历史里的内网 IP 已经清干净（commit `dda8492`/`9b75081` 之后的版本），技术上没风险。但要先想清楚是否真的要把模板开源。
-
-### 如果走选项 2 或 3，配置步骤
-
-**升级到 public、Pro、或 Team Org 后**，推荐用 Rulesets：
-
-1. 打开 `https://github.com/mantaXray/trellis-templates/settings/rules`
-2. 点击 **New ruleset** → **New branch ruleset**
-3. **Ruleset name**: `main protection`
-4. **Enforcement status**: `Active`
-5. **Bypass list**: 留空
-6. **Target branches** → **Add target** → **Include default branch**
-7. **Branch rules** 勾选：
-   - ✅ Restrict deletions
-   - ✅ Block force pushes
-   - ✅ Require a pull request before merging → Required approvals: 1
-   - ✅ Require status checks to pass → Add checks: `validate`，勾选 Require branches to be up to date
-   - 可选：Require linear history / Require signed commits
-8. **Create**
-
-如果不想升级 Pro/Team Org 但仓库已 public，老版 Branch protection rules 也能用（`settings/branches` → Add rule），步骤类似。
+当时的结论是"靠本地 pre-push hook 兜底"。**开源之后这条限制就不存在了**，
+但如果你以后再建 private 个人仓库，上表仍然适用。
 
 ---
 
@@ -108,15 +81,14 @@ echo "" >> README.md
 git add README.md && git commit -m "test: verify branch protection"
 
 # 2. 试着直接推
-git push origin main         # Gitea 应该被拒绝
+git push origin main         # GitHub 应该被拒绝（Rulesets）
 git push gitee main          # Gitee 应该被拒绝
-git push github main         # GitHub（free + private）会成功——这是 GitHub 限制，不是你配错
 
 # 3. 撤销刚才的 test commit
 git reset --hard HEAD~1
 ```
 
-如果 Gitea 或 Gitee 也能直接推上去，说明那个 remote 的保护没生效，回去检查规则。GitHub 在 free + private 状态下推上去是正常的（前面解释过了）。
+两个都该被拒。**哪个推上去了，就是哪个的保护没生效**，回去检查规则——注意 Rulesets 的 Enforcement status 必须是 Active 而不是 Evaluate，Evaluate 只记录不拦截。
 
 ---
 
