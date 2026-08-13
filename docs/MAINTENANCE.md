@@ -21,7 +21,7 @@
 | 用一句话告诉 AI 想要的结果（包括 spec/pitfall 内容） | 找对位置、改文件、改索引、按格式写 |
 | review 改完的 diff（看动了啥、写得对不对） | 跑 `validate.py`、写 CHANGELOG、`git commit` |
 | 决定要不要采纳 / 要不要反哺到模板 | 按你的决定去执行 |
-| 网络出问题时切代理 / 检查 Clash | 报告失败、给修复建议、重试 |
+| 网络出问题时切代理 / 检查代理客户端 | 报告失败、给修复建议、重试 |
 | 确认 commit 信息合理、决定何时对外发布 | 用 `bash scripts/push-all.sh` 推私有主仓库；在 `main` 上时顺带发布到两个公开镜像 |
 
 ### S.2 常用请求模板（口语化即可，下面只是示例）
@@ -89,7 +89,7 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 
 | 事 | 原因 |
 |---|---|
-| 启动 / 关闭 Clash Verge | AI 不能操作你电脑的 GUI 应用 |
+| 启动 / 关闭代理客户端 | AI 不能操作你电脑的 GUI 应用 |
 | 配 GitHub SSH key | 涉及私钥，AI 不该碰 |
 | 决定一条坑点是"项目本地"还是"反哺模板" | 这是判断题，需要你拍板 |
 | 在 Trellis registry 服务器上发新版 | 服务器配置不在本仓库范围 |
@@ -100,7 +100,7 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 | 现象 | 你说一句话给 AI |
 |---|---|
 | validator 红了 | "validator 报错了，看一下" |
-| GitHub 推不上去 | "GitHub 推不上去，我已经开了 Clash 7897，看一下"（AI 会查 git 代理配置） |
+| GitHub 推不上去 | "GitHub 推不上去，代理我已经开了，看一下"（AI 会查 git 代理配置） |
 | AI 改错了 | "上个 commit 不对，revert 一下" |
 | 想撤回还没 push 的改动 | "撤掉刚才的本地改动" |
 | 不确定要不要做某件事 | "我想做 X，会不会破坏下游？给我看下影响面再决定" |
@@ -110,7 +110,7 @@ review 一下我刚改的，validator 过了没？还有哪里要补？
 | 事 | 做法 |
 |---|---|
 | 装 git pre-push hook（每次 push 前自动跑 validator） | 让 AI 装："帮我装 pre-push hook" |
-| 配 Clash 代理给 git（GitHub 推得上去） | 让 AI 配："帮我配 git 代理走 Clash 7897"，本机已配 |
+| 配代理给 git（GitHub 推得上去） | 让 AI 配："帮我配 git 代理"，端口等本机参数见 `docs/proxy-init.local.md`；本机已配 |
 | 加 `private` / `origin` / `gitee` remote | 已经配好（见 `git remote -v`）。`private` 是开发主仓库，另两个是公开发布镜像 |
 | **gh CLI 认证**（管理公开仓 Ruleset、查 CI 用；push-all.sh 本身不再依赖它） | 跑 `gh auth login` 选 GitHub.com → HTTPS → 浏览器登录；一次认证终身复用 |
 | 在两个公开镜像配 branch protection（禁 force-push + 禁删 `main`） | 按 [`branch-protection-setup.md`](branch-protection-setup.md)；GitHub 侧 AI 能用 `gh api` 配，Gitee 侧只能你网页操作 |

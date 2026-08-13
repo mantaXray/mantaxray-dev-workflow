@@ -302,6 +302,9 @@ assert_not_contains(version_control_svn, "20260527",
                     "version-control-svn.md should use date placeholders instead of fixed dates")
 
 assert_contains(coding_standard, r"\{\{PROJECT_YEAR\}\}", "coding-standard.md should use a project year placeholder")
+# The file-header template used to carry a real maintainer name. Downstream fills
+# these in per project; this repo is public, so it ships placeholders only.
+assert_contains(coding_standard, r"\{\{AUTHOR\}\}", "coding-standard.md should use an author placeholder, not a real name")
 assert_contains(coding_standard, r"pitfalls\.md", "coding-standard.md should link to pitfalls.md")
 assert_contains(coding_standard, "USER CODE BEGIN/END", "coding-standard.md should mention generated-code USER CODE boundaries")
 assert_contains(coding_standard, "Markdown", "coding-standard.md should require source comment and Markdown sync")

@@ -195,7 +195,7 @@ for item in "${FAILED[@]}"; do
     private)
       echo "  [private / GitHub 私有主仓库]"
       echo "    - 这是主仓库，推不上去等于本次工作只存在于这台机器"
-      echo "    - 检查代理（Clash Verge 默认 7897）与 gh auth status"
+      echo "    - 检查本机代理（参数见 docs/proxy-init.local.md）与 gh auth status"
       echo "    - 重试：git push private $BRANCH"
       ;;
     origin)
