@@ -1,4 +1,5 @@
 # Editor / OS junk
+*.code-workspace
 *.swp
 *~
 *.bak
