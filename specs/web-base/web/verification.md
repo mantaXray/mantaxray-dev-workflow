@@ -45,54 +45,63 @@ cannot show that the gate avoids false positives — and a gate that cries wolf 
 
 ## General Rule
 
-Use the project's normal build first when available. 具体的构建命令属领域层，见下一节。若编译器不可在 shell 中调用，用 focused host tests、parser tests、static searches、build-artefact checks、`git diff --check`，并**明确写出 skipped-build 原因**——没写原因的「已验证」和没验证是一回事。
+Use the project's normal build first when available. The concrete build commands belong to the domain
+layer and follow in the next section. When the compiler cannot be invoked from a shell, fall back to
+focused host tests, parser tests, static searches, build-artefact checks and `git diff --check` — and
+**state explicitly why the build was skipped**. A "verified" with no reason attached is
+indistinguishable from not having verified at all.
 
-每一类改动都要有**事先说好的必做检查**，而不是改完再想这次该验什么——临时决定验什么，
-等于让实现方挑一个自己过得去的判据。各领域的对照表属领域层。
+Every class of change needs a **check agreed on in advance**, rather than deciding what to verify after
+the code is written. Deciding at that point lets the implementation side pick a criterion it already
+passes. The per-change-type matrix belongs to the domain layer.
 
-> **领域层续篇。** 上面的原则层规定「判据必须独立于实现」「门禁要先证明会失败」；
-> 这里是它们在零构建静态站点上的具体检查。**换领域时换的是这半边，原则层不动。**
+> **Domain continuation.** The principle layer above states that judgment criteria must be independent
+> of the implementation and that a gate must be shown to fail; this half is what those principles mean
+> for a zero-build static site. **Swapping domains swaps this half; the principle layer stays.**
 
-## 怎么跑
+## How To Run Checks
 
-零构建项目没有编译器这道天然门禁，**这既是省事也是风险**：语法错误不会在提交前拦你，
-只会在别人打开页面时出现。所以下面这些检查要显式做。
+A zero-build project has no compiler acting as a free gate. That is both the convenience and the risk:
+a broken page will not stop your commit, it will show up when someone opens it. So the checks below
+have to be performed explicitly.
 
 ```bash
-# 页面能否直接以 file:// 打开（零构建站点的立身之本）
-# 共享值改动后的全文搜索
-grep -rn "改动的值" *.html *.css *.js
+# Does the page still open directly over file:// -- the premise of a zero-build site?
+# After changing a shared value, search for leftovers:
+grep -rn "changed_value" *.html *.css *.js
 ```
 
-## 按改动类型的必做检查
+## Required Checks By Change Type
 
-| 改动类型 | 必做检查 |
+| Change type | Verification |
 |---|---|
-| 共享 `<head>` / 导航 / 页脚 | 逐页比对结构一致；漏掉任何一页都算未完成 |
-| 新增或修改文案 | 两种语言都在；切换语言后整页通读无混排 |
-| 颜色 / 字体 / 间距 | 用的是 `:root` 令牌而非硬编码；搜一遍是否还有旧值残留 |
-| 新增资源引用 | 文件确实存在；路径相对正确；`file://` 下也能加载 |
-| 装饰性动画 | 离屏暂停、单一 rAF、reduced-motion 退化为静态、`file://` 下不抛异常 |
-| 新增页面 | 共享结构整块复制而非重写；`data-*` 元信息齐全 |
-| 部署配置 | 从裸静态服务器与 `file://` 两种方式各验一次 |
+| Shared `<head>` / nav / footer | Compare structure across every page; missing one page means the change is unfinished |
+| New or edited copy | Both languages present; switch language and read the page for mixed output |
+| Colour / font / spacing | Uses a `:root` token, not a literal; search for leftovers of the old value |
+| New asset reference | File exists, relative path correct, loads under `file://` too |
+| Decorative animation | Pauses off-screen, single rAF loop, static under reduced-motion, no throw under `file://` |
+| New page | Shared block copied wholesale rather than retyped; `data-*` metadata complete |
+| Deployment config | Verified from both a bare static server and `file://` |
 
-## 命令行不可用时的退路
+## Fallbacks When Tooling Is Unavailable
 
-- 浏览器直接打开各页面逐项目视核对
-- `grep` 静态校验共享值是否已全量替换
-- 在提交信息或任务记录里**明确写出**跳过了哪项检查、为什么
+- Open each page in a browser and check the affected items by eye.
+- Use `grep` to confirm a shared value was replaced everywhere.
+- State in the commit message or task record **which check was skipped and why**.
 
-> **原则层收尾。** 接在各领域的构建命令与检查矩阵之后；这两节与工具链无关。
+> **Closing principle sections.** These follow each domain's build commands and check matrix; neither
+> depends on a toolchain.
 
 ## Markdown Sync Check
 
-Every source-code change needs a documentation sync decision. Update Markdown in the same change set when paths, behavior, architecture, style rules, build commands, version rules, or repeatable pitfalls change.
+Every source-code change needs a documentation sync decision. Update Markdown in the same change set
+when paths, behavior, architecture, style rules, build commands, version rules, or repeatable pitfalls change.
 
 Common targets:
 
-- `doc/软件设计说明_*.md`
-- `doc/优化方案_*.md`
-- `.trellis/spec/` 下本领域的 spec 目录
+- the project's design baseline document under `doc/`
+- the project's optimisation-plan document under `doc/`
+- this domain's spec directory under `.trellis/spec/`
 - `.trellis/spec/guides/`
 - project protocol documents
 - source comments
@@ -101,4 +110,4 @@ Common targets:
 
 - Run cleanup scripts in dry-run mode first.
 - Keep generated build output out of Git unless the project explicitly versions release artifacts.
-- Read and write Markdown and source files as UTF-8 when Chinese text is involved.
+- Read and write Markdown and source files as UTF-8 when non-ASCII text is involved.

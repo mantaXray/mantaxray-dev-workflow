@@ -195,46 +195,74 @@ UI 对象更新应集中在 UI 线程或受控回调中；文件系统、Flash�
 - H7：buffer 起始地址、长度按 32 字节对齐，cache 维护按 `PIT-DMA-003` 处理；或把整段 buffer 配成 noncacheable MPU 区
 - FreeRTOS 上的 SD task 栈可以放 CCM/DTCM，但临时借栈上数组做 DMA buffer 是错的
 
-> **原则层。** 这两组坑点与技术栈无关：只要有「契约先于实现」和「文档随行为更新」
-> 这两件事，任何领域都会踩。ID 前缀 `PIT-SYNC` / `PIT-DOC` 保持不变，
-> 下游 `pitfalls-index.md` 里的引用一行都不用改。
+> **Principle layer.** These two groups are stack-independent: any domain with "the contract comes
+> before the implementation" and "documentation follows behaviour" will hit them. The `PIT-SYNC` and
+> `PIT-DOC` ID prefixes are unchanged, so downstream references in `pitfalls-index.md` still resolve.
 
 ---
 
-## 契约与实现同步（SYNC）
+## Contract And Implementation Sync (SYNC)
 
-### PIT-SYNC-001 - 改契约时同步核查已落地的代码
-- **规则**：修改需求/设计/协议里的**具体取值或位定义**后，立刻按关键词全文搜代码，确认已实现的地方跟着改；不能只改文档就算完。
-- **触发**：批量整改评审或自查意见、调整默认值/阈值/位图定义/枚举取值。
-- **失败模式**：文档改了、代码没改，而**测试是照旧实现写的，会把旧值断言为正确**——单测全绿，错误反被固化成基线。
-- **检查**：改动涉及的每个取值/位名，在源码与测试下全文搜一遍；文档内部也要搜。
-- **搜新术语不够，还要搜被取代的旧表述。** 有一次改某个状态位的语义时搜的是新位名，改对了两处，**漏掉的第三处整段没出现那个位名**，它写的是被取代的旧描述。
-- **写完变更记录后，回到正文确认被记录的内容真的改了。** 变更记录是"我打算改什么"，不是"我改了什么"；更糟的是变更记录看起来已说明这事改过，反倒降低了旁人再去核对正文的可能。
+### PIT-SYNC-001 - Re-check the landed code whenever the contract changes
+- **Rule**: after changing a **concrete value or bit definition** in a requirement, design, or protocol
+  document, immediately search the code for the keyword and confirm the implemented sites follow.
+  Changing the document alone is not done.
+- **Triggers**: batch-applying review or self-check findings; adjusting defaults, thresholds, bit maps,
+  or enum values.
+- **Failure mode**: the document changes, the code does not, and **the tests were written against the
+  old implementation, so they assert the old value as correct** — a green suite that has frozen the
+  error into the baseline.
+- **Check**: search every affected value and bit name across sources and tests, and inside the documents too.
+- **Searching the new term is not enough — search the wording it replaced.** Once, when changing the
+  meaning of a status bit, the search used the new bit name and fixed two sites; **the third site never
+  mentioned that name at all**, because it was written in the superseded wording.
+- **After writing the changelog entry, go back and confirm the body actually changed.** A changelog
+  entry states what you intended to change, not what you changed — and worse, it makes the change look
+  already accounted for, which lowers the odds anyone re-checks the body.
 
-> 同一类错在一个项目里发生了三次（文档改了代码没改 / 漏掉不含关键词的旧表述 / 改了变更记录没改正文）,
-> 三次都在批量整改中，都是"主表述改了、连带处没改"。**批量整改收尾时要有一道独立的核对，不能改完就走。**
+> The same class of error occurred three times in one project (document changed but code not;
+> superseded wording missed because it lacked the keyword; changelog updated but body not). All three
+> happened during batch fixes, all three were "the main statement was updated, the dependants were not".
+> **A batch fix needs an independent reconciliation pass at the end. Do not change and walk away.**
 
-### PIT-SYNC-002 - 契约自相矛盾时不许动代码
-- **规则**：发现同一份文档前后打架，**先修文档再改实现**。
-- **触发**：复核或走查指出契约冲突。
-- **失败模式**：实现照哪半边改都能自证"符合文档"，改完更难查出来。
-- **检查**：修完后确认冲突两侧都已一致，再把实现任务交出去。
+### PIT-SYNC-002 - Do not touch code while the contract contradicts itself
+- **Rule**: when a document disagrees with itself, **fix the document before changing the implementation**.
+- **Triggers**: a review or walkthrough reports a contract conflict.
+- **Failure mode**: the implementation can justify itself against either half, which makes the mismatch
+  harder to find afterwards.
+- **Check**: confirm both sides of the conflict agree before handing the implementation task over.
 
-### PIT-SYNC-003 - 交接件里对工具行为与能力的断言必须核对过再写
-- **规则**：写给别人执行的计划里，凡涉及"某工具会自动做什么 / 支持什么 / 不用管什么"，**打开那个文件或跑一条命令确认后再写**，不凭印象。
-- **触发**：写 `implement.md`、交接说明、上手文档；把某项验证列为"核心成果"时尤其要先探。
-- **失败模式**：  - **半对半错的断言最危险**。曾写"测试运行器会自动发现新用例"——用例文件确实自动发现，但**被测源码目录是写死的**，前半句成立让整句读起来完全可信。执行方照做会链接失败，而计划又禁止他改运行器，**他会被迫另起一条构建路径绕开**，留下第二套并行的构建方式。
-  - **把工具能力假设大了**。曾把"用现有工具跑通某条端到端链路"列为核心成果，开工才发现该工具根本不产生链路上必需的那个信号，做不到；而该目标的另一半又与既有测试重复。
-- **检查**：断言里出现"自动""支持""不用管""已就绪"这类词时，回到源文件核实或跑一条命令验证。**范围与目标要对照一遍**——"达成这个目标需要动哪些文件"与"允许动哪些文件"必须相容。
+### PIT-SYNC-003 - Verify claims about tool behaviour before writing them into a handoff
+- **Rule**: in a plan someone else will execute, any claim of the form "tool X does this automatically /
+  supports this / you do not need to handle this" must be **confirmed by opening the file or running the
+  command** — never from memory.
+- **Triggers**: writing `implement.md`, handoff notes, or onboarding docs; especially when listing a
+  verification step as a headline deliverable.
+- **Failure mode**:
+  - **A half-true claim is the most dangerous kind.** One plan stated "the test runner discovers new
+    cases automatically" — case files are discovered automatically, but **the source directory under
+    test was hardcoded**. The true half made the whole sentence read as credible. Following it produces
+    a link failure, and since the plan also forbids editing the runner, **the executor is pushed into
+    standing up a second build path to get around it** — leaving two parallel build mechanisms behind.
+  - **Assuming a tool can do more than it can.** One plan listed "get an end-to-end path running on the
+    existing tooling" as a headline deliverable; work started, and the tool turned out not to produce
+    the signal that path requires at all. The other half of that goal duplicated existing tests.
+- **Check**: when a claim contains "automatically", "supports", "no need to", or "already in place", go
+  back to the source file or run a command. **Also reconcile scope against goal** — "which files this
+  goal requires touching" and "which files may be touched" must be compatible.
 
 ---
 
 ## Documentation Sync
 
-### PIT-DOC-001 - 行为变化必须同步设计基线或 spec
+### PIT-DOC-001 - Behaviour changes must update the design baseline or the spec
 
-如果代码改变了状态机、协议、对外接口契约、版本规则、构建命令或目录约定，任务收尾时必须更新项目的设计基线文档或 `.trellis/spec/`。不能只靠 commit message 记录。
+If a change alters a state machine, a protocol, an external interface contract, version rules, build
+commands, or directory conventions, the task must update the project's design baseline document or
+`.trellis/spec/` before it closes. A commit message is not a substitute.
 
-### PIT-DOC-002 - 本地 pitfall 和模板 pitfall 分层维护
+### PIT-DOC-002 - Project pitfalls and template pitfalls are maintained at different layers
 
-项目本地 pitfall 记录现场事实和项目特化经验；模板 pitfall 只保留跨项目可复用规则。反哺前必须去掉项目代号、客户信息、具体接口编号和一次性现象。
+A project's local pitfall file records field facts and project-specific experience; template pitfalls
+keep only rules reusable across projects. Before promoting one, strip project code names, customer
+information, specific interface numbers, and one-off symptoms.

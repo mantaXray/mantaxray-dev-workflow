@@ -1,33 +1,35 @@
-# 前端站点的检查矩阵
+# Front-End Verification Checks
 
-> **领域层续篇。** 上面的原则层规定「判据必须独立于实现」「门禁要先证明会失败」；
-> 这里是它们在零构建静态站点上的具体检查。**换领域时换的是这半边，原则层不动。**
+> **Domain continuation.** The principle layer above states that judgment criteria must be independent
+> of the implementation and that a gate must be shown to fail; this half is what those principles mean
+> for a zero-build static site. **Swapping domains swaps this half; the principle layer stays.**
 
-## 怎么跑
+## How To Run Checks
 
-零构建项目没有编译器这道天然门禁，**这既是省事也是风险**：语法错误不会在提交前拦你，
-只会在别人打开页面时出现。所以下面这些检查要显式做。
+A zero-build project has no compiler acting as a free gate. That is both the convenience and the risk:
+a broken page will not stop your commit, it will show up when someone opens it. So the checks below
+have to be performed explicitly.
 
 ```bash
-# 页面能否直接以 file:// 打开（零构建站点的立身之本）
-# 共享值改动后的全文搜索
-grep -rn "改动的值" *.html *.css *.js
+# Does the page still open directly over file:// -- the premise of a zero-build site?
+# After changing a shared value, search for leftovers:
+grep -rn "changed_value" *.html *.css *.js
 ```
 
-## 按改动类型的必做检查
+## Required Checks By Change Type
 
-| 改动类型 | 必做检查 |
+| Change type | Verification |
 |---|---|
-| 共享 `<head>` / 导航 / 页脚 | 逐页比对结构一致；漏掉任何一页都算未完成 |
-| 新增或修改文案 | 两种语言都在；切换语言后整页通读无混排 |
-| 颜色 / 字体 / 间距 | 用的是 `:root` 令牌而非硬编码；搜一遍是否还有旧值残留 |
-| 新增资源引用 | 文件确实存在；路径相对正确；`file://` 下也能加载 |
-| 装饰性动画 | 离屏暂停、单一 rAF、reduced-motion 退化为静态、`file://` 下不抛异常 |
-| 新增页面 | 共享结构整块复制而非重写；`data-*` 元信息齐全 |
-| 部署配置 | 从裸静态服务器与 `file://` 两种方式各验一次 |
+| Shared `<head>` / nav / footer | Compare structure across every page; missing one page means the change is unfinished |
+| New or edited copy | Both languages present; switch language and read the page for mixed output |
+| Colour / font / spacing | Uses a `:root` token, not a literal; search for leftovers of the old value |
+| New asset reference | File exists, relative path correct, loads under `file://` too |
+| Decorative animation | Pauses off-screen, single rAF loop, static under reduced-motion, no throw under `file://` |
+| New page | Shared block copied wholesale rather than retyped; `data-*` metadata complete |
+| Deployment config | Verified from both a bare static server and `file://` |
 
-## 命令行不可用时的退路
+## Fallbacks When Tooling Is Unavailable
 
-- 浏览器直接打开各页面逐项目视核对
-- `grep` 静态校验共享值是否已全量替换
-- 在提交信息或任务记录里**明确写出**跳过了哪项检查、为什么
+- Open each page in a browser and check the affected items by eye.
+- Use `grep` to confirm a shared value was replaced everywhere.
+- State in the commit message or task record **which check was skipped and why**.

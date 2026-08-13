@@ -42,7 +42,12 @@ cannot show that the gate avoids false positives — and a gate that cries wolf 
 
 ## General Rule
 
-Use the project's normal build first when available. 具体的构建命令属领域层，见下一节。若编译器不可在 shell 中调用，用 focused host tests、parser tests、static searches、build-artefact checks、`git diff --check`，并**明确写出 skipped-build 原因**——没写原因的「已验证」和没验证是一回事。
+Use the project's normal build first when available. The concrete build commands belong to the domain
+layer and follow in the next section. When the compiler cannot be invoked from a shell, fall back to
+focused host tests, parser tests, static searches, build-artefact checks and `git diff --check` — and
+**state explicitly why the build was skipped**. A "verified" with no reason attached is
+indistinguishable from not having verified at all.
 
-每一类改动都要有**事先说好的必做检查**，而不是改完再想这次该验什么——临时决定验什么，
-等于让实现方挑一个自己过得去的判据。各领域的对照表属领域层。
+Every class of change needs a **check agreed on in advance**, rather than deciding what to verify after
+the code is written. Deciding at that point lets the implementation side pick a criterion it already
+passes. The per-change-type matrix belongs to the domain layer.

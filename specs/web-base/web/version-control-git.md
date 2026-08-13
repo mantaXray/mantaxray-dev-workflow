@@ -127,32 +127,38 @@
   ```
 - 历史改写后必须通知所有同事重新 clone 或 rebase；不要单方面 force push 到共享分支
 
-> **领域层附录。** 上面的规则与语言、领域无关；下面是它们在零构建静态站点里的实际样子。
+> **Domain appendix.** The rules above are language- and domain-independent; these are what they look
+> like in a zero-build static site.
 
-## 分级条目：现象 → 根因 → 改法 → 实测证据
-
-```text
-**[阻断] 装饰 canvas 在 file:// 下整块不显示。** 控制台报 SecurityError：
-getImageData 触发画布污染，而站点的既定用法就是双击 HTML 直接打开。
-根因：遮罩当初按"能拿到像素就最直接"写，没考虑本地文件协议下画布会被判定为跨源。
-改用 drawImage + globalCompositeOperation 实现同样的遮罩后实测：
-file:// 与 http:// 两种打开方式下效果一致，控制台无报错。
-```
-
-## 验证结果用变化量
+## Graded Entries: Symptom, Root Cause, Fix, Measured Evidence
 
 ```text
-7 页共享 <head> 逐页比对一致；语言切换后整页无混排；file:// 与静态服务器各验一次
+**[blocker] Decorative canvas renders nothing under file://.** Console reports SecurityError:
+getImageData taints the canvas, and opening the HTML directly is this site's established usage.
+Root cause: the mask was written as "reading pixels is the most direct way", without accounting
+for the canvas being treated as cross-origin under the local file protocol.
+After reimplementing the same mask with drawImage + globalCompositeOperation, measured:
+identical result under file:// and http://, no console errors.
 ```
 
-## 确认无误的部分
+**Write the root cause down to why it was written that way in the first place** -- here that is not
+"picked the wrong API", it is "assumed the page would always be served over HTTP".
+
+## Verification As Deltas
 
 ```text
-复核确认无误的部分：导航与页脚结构逐页一致、新增文案两种语言齐全、
-新引用的 3 个资源文件均存在、reduced-motion 下动画退化为静态。
+shared <head> compared across all 7 pages, identical; no mixed-language output after switching;
+verified from both file:// and a static server
 ```
 
-## scope 取名
+## The "Confirmed Correct" Section
 
-除 `review` `task` `spec` `framework` 这类产出物名外，前端项目常用：
-`page`（页面结构）、`style`（样式与令牌）、`i18n`（双语）、`assets`（资源）、`fx`（装饰效果）。
+```text
+Confirmed correct during review: nav and footer structure identical across pages, new copy present
+in both languages, all 3 newly referenced assets exist, animation degrades to static under reduced-motion.
+```
+
+## Naming Scopes
+
+Besides artefact names such as `review`, `task`, `spec`, and `framework`, front-end projects commonly use
+`page` (page structure), `style` (styles and tokens), `i18n` (bilingual), `assets`, and `fx` (decorative effects).

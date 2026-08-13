@@ -296,7 +296,7 @@ assert_contains(version_control, r"version-control-git\.md",
 assert_contains(version_control, r"version-control-svn\.md",
                 "version-control.md entry should link to the optional SVN package")
 
-assert_contains(composed_version_control, "一个任务一个分支",
+assert_contains(composed_version_control, "One Task, One Branch",
                 "composed version-control.md should keep the branch discipline section")
 assert_contains(composed_version_control, "session_auto_commit",
                 "composed version-control.md should keep the trellis branch-field binding")

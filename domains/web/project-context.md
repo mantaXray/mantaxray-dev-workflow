@@ -1,27 +1,28 @@
-# 项目事实
+# Project Context
 
-> 装完模板后填这一份，保持简短：这是 AI 动手之前查的第一个文件。
+> Fill this in after installing the template. Keep it short: it is the first file an agent reads before
+> touching anything.
 
-## 基本事实
+## Project Facts
 
-- 项目名：
-- 站点形态（零构建多页 / 单页 / 其他）：
-- 页面清单：
-- 共享文件（样式表、脚本）：
-- 资源目录 / 归档目录：
-- 部署方式与平台特殊要求：
-- 本地预览方式（`file://` 直接打开是否成立）：
+- Project name:
+- Site shape (zero-build multi-page / single page / other):
+- Page list:
+- Shared files (stylesheet, script):
+- Assets directory / archive directory:
+- Deployment target and host-specific requirements:
+- Local preview (does opening over `file://` work):
 
-## 文件头取值
+## File Header Values
 
-源文件头模板里的占位符**在这里填一次**，全项目通用：
+The placeholders in the source file-header template are filled **once, here**, for the whole project:
 
 - `{{ORGANIZATION}}`:
 - `{{AUTHOR}}`:
-- `{{PROJECT_YEAR}}`: _项目工作年，不一定是当前自然年_
+- `{{PROJECT_YEAR}}`: _the project's working year, not necessarily the current calendar year_
 
-## 动手之前
+## Before Coding
 
-- 确认这次改动会牵动哪几层（结构 / 样式 / 脚本 / 文案 / 资源）
-- 确认要改的共享值在别处还有没有副本（先 `grep`）
-- 确认新文案两种语言都准备好了
+- Confirm which layers this change touches (structure / styles / script / copy / assets).
+- Confirm whether the shared value you are about to change has copies elsewhere (`grep` first).
+- Confirm new copy is ready in both languages.

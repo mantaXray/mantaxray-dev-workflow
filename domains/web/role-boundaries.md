@@ -1,13 +1,15 @@
-# 本领域的具体边界（前端站点）
+# Domain Boundaries (Front-End Site)
 
-> **领域层。** 上面那张分工表规定「谁写实现、谁写判据」；这里把它落到前端项目的具体路径上。
-> 换领域时替换的是这一节。
+> **Domain layer.** The role table above says who writes the implementation and who writes the criteria;
+> this section maps that onto concrete paths in a front-end project. Swapping domains swaps this section.
 
-| | 判据侧（Claude） | 实现侧（Codex） |
+| | Criteria side (Claude) | Implementation side (Codex) |
 |---|---|---|
-| **可写路径** | `.trellis/tasks/**`、`doc/**`、`.trellis/spec/**`、`.trellis/workspace/**`；以及 `tools/**` 下的检查脚本与门禁 | 全部页面 `*.html`、样式表、脚本、`assets/**` 与归档目录 |
-| **禁止触碰** | 任何会被浏览器加载的产品文件（页面 / 样式 / 脚本 / 资源） | PRD 与方案文档、检查脚本与门禁 |
+| **May write** | `.trellis/tasks/**`, `doc/**`, `.trellis/spec/**`, `.trellis/workspace/**`; plus check scripts and gates under `tools/**` | All pages `*.html`, stylesheets, scripts, `assets/**`, and the archive directory |
+| **Must not touch** | Any product file the browser loads (page, style, script, asset) | PRDs and design documents, check scripts and gates |
 
-**本领域的构建验证**：零构建，**没有编译器兜底**——检查靠 `verification.md` 的矩阵显式执行。
+**Build verification in this domain**: none. A zero-build site **has no compiler as a backstop**, so the
+checks in `verification.md` have to be run explicitly.
 
-**本领域的交接件命名**：设计基线 `doc/站点设计说明_<scope>.md`、优化方案 `doc/优化方案_<YYYY-MM-DD>_<scope>.md`。
+**Handoff document naming**: design baseline `doc/site-design_<scope>.md`, optimisation plan
+`doc/optimisation-plan_<YYYY-MM-DD>_<scope>.md`.

@@ -45,10 +45,15 @@ cannot show that the gate avoids false positives — and a gate that cries wolf 
 
 ## General Rule
 
-Use the project's normal build first when available. 具体的构建命令属领域层，见下一节。若编译器不可在 shell 中调用，用 focused host tests、parser tests、static searches、build-artefact checks、`git diff --check`，并**明确写出 skipped-build 原因**——没写原因的「已验证」和没验证是一回事。
+Use the project's normal build first when available. The concrete build commands belong to the domain
+layer and follow in the next section. When the compiler cannot be invoked from a shell, fall back to
+focused host tests, parser tests, static searches, build-artefact checks and `git diff --check` — and
+**state explicitly why the build was skipped**. A "verified" with no reason attached is
+indistinguishable from not having verified at all.
 
-每一类改动都要有**事先说好的必做检查**，而不是改完再想这次该验什么——临时决定验什么，
-等于让实现方挑一个自己过得去的判据。各领域的对照表属领域层。
+Every class of change needs a **check agreed on in advance**, rather than deciding what to verify after
+the code is written. Deciding at that point lets the implementation side pick a criterion it already
+passes. The per-change-type matrix belongs to the domain layer.
 
 > **MCU 领域续篇。** 上面的原则层规定「判据必须独立于实现」「门禁要先证明会失败」；
 > 这里是它们在 MCU 工具链上的具体命令与检查矩阵。**换领域时换的是这半边，原则层不动。**
@@ -135,17 +140,19 @@ MCU 固件的对照表（原则见上一节）。
 | Docs-only Trellis changes | `git diff --check`, `git status`, and relevant reference search |
 | Git/SVN policy changes | `git status --porcelain=v1`, `git check-ignore`, and `svn status` if SVN exists |
 
-> **原则层收尾。** 接在各领域的构建命令与检查矩阵之后；这两节与工具链无关。
+> **Closing principle sections.** These follow each domain's build commands and check matrix; neither
+> depends on a toolchain.
 
 ## Markdown Sync Check
 
-Every source-code change needs a documentation sync decision. Update Markdown in the same change set when paths, behavior, architecture, style rules, build commands, version rules, or repeatable pitfalls change.
+Every source-code change needs a documentation sync decision. Update Markdown in the same change set
+when paths, behavior, architecture, style rules, build commands, version rules, or repeatable pitfalls change.
 
 Common targets:
 
-- `doc/软件设计说明_*.md`
-- `doc/优化方案_*.md`
-- `.trellis/spec/` 下本领域的 spec 目录
+- the project's design baseline document under `doc/`
+- the project's optimisation-plan document under `doc/`
+- this domain's spec directory under `.trellis/spec/`
 - `.trellis/spec/guides/`
 - project protocol documents
 - source comments
@@ -154,4 +161,4 @@ Common targets:
 
 - Run cleanup scripts in dry-run mode first.
 - Keep generated build output out of Git unless the project explicitly versions release artifacts.
-- Read and write Markdown and source files as UTF-8 when Chinese text is involved.
+- Read and write Markdown and source files as UTF-8 when non-ASCII text is involved.

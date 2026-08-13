@@ -86,30 +86,38 @@
 
 **本领域的交接件命名**：设计基线 `doc/软件设计说明_<scope>.md`、优化方案 `doc/优化方案_<YYYY-MM-DD>_<scope>.md`。
 
-> **原则层。** 与模型、领域、harness 都无关。上面那张分工表是它在具体模型与工具上的实例化；
-> 换模型、换领域时改的是那张表，**这一节不动**。
+> **Principle layer.** Independent of model, domain, and harness. The role table above is one
+> instantiation of it in concrete models and tools; changing models or domains changes that table,
+> **not this section**.
 
-### 分界线是「实现侧 / 判据侧」，不是「代码 / 非代码」
+### The line is "implementation side / criteria side", not "code / not code"
 
-判据侧（门禁脚本、仿真平台模型、golden vector）**也是代码**，但它们是**用来判实现对不对的**，
-必须与实现出自不同方。理由与「golden vector 的期望值要取自文档、而不是拿实现算出来」完全一致：
+Criteria-side artefacts — gate scripts, platform models, golden vectors — **are also code**, but they
+exist **to judge whether the implementation is right**, so they must come from a different party than
+the implementation. The reasoning is identical to "a golden vector's expected values are taken from the
+document, not computed by the code under test":
 
-> 若同一方既写实现、又建判它的平台模型（外设模型、测试替身、假服务），**模型会按实现的假设来建**——
-> 驱动以为某个中断是这么触发的，模型就照这个实现，两边一致，测试通过。
-> 这和「测试盖不住实现」是同一回事，**但发生在验证层更难察觉**：
-> 单元测试至少看得见，平台模型错了看起来就像"硬件本来如此"。
+> If one party writes both the driver and the peripheral model that judges it, **the model gets built
+> around the driver's assumptions**. The driver believes an interrupt fires a certain way, the model is
+> written to fire it that way, the two agree, the test passes.
+> This is the same failure as "tests that cannot outrun their implementation", **but it is much harder
+> to notice at the verification layer**: a unit test is at least visible, while a wrong platform model
+> simply looks like "that is how the hardware behaves".
 
-**因此复核是交叉的：谁都不复核自己那一侧。**
+**Review is therefore crossed: neither side reviews its own.**
 
-> **实测依据**（某项目同一周内的两次对照，**单项目样本，当例子看，不当统计结论**）——
-> 模块 A 的测试判据全部来自实现，跨模型复核查出 **2 条**会真实影响设备行为的缺陷，
-> **且都逃过了当时全绿的 38 条用例**（其中一条还被用例明确断言成了"正确"）；
-> 模块 B 改为判据取自文档 + 外部工具 + 性质判据后，复核查出 **0 条**。
-> 同期还发生过：平台模型里有一个接口选错了型号（地址布局对不上），
-> **因为当时没有任何实现用到它，改正前后判据输出一模一样、都是 PASS**——
-> 判据侧交由另一方复核后，第一次用就抓到了这条阻断级问题。
-> 两个模块的差异不止这一条规则，这组对照**分离不出它的单独效果**；
-> 但有一件事是确凿的：**判据与实现同源时，"用例全绿"不构成证据。**
+> **Field data** (one project, two modules, the same week — **single-project sample; read it as an
+> illustration, not a statistic**): module A took all of its test criteria from the implementation, and
+> cross-model review found **2 defects that would have affected real device behaviour**, **both of which
+> had survived a fully green 38-case suite** — one of them explicitly asserted as *correct* by a case.
+> Module B took its criteria from documents, external tools, and property checks; review found **0**.
+> In the same period, one interface in the platform model had been built from the wrong variant (the
+> address layout did not match), and **because no implementation used it yet, the criteria output was
+> byte-identical before and after the fix — PASS either way**. Handing the criteria side to the other
+> party caught that blocker the first time it was actually exercised.
+> The two modules differ in more than this one rule, so the comparison **cannot isolate its effect**.
+> One thing it does establish: **when criteria and implementation share an author, "all tests green" is
+> not evidence.**
 
 > **绑定层续篇。** 接在「分界线为什么这么划」（原则层）之后，编号与原文一致：本段从 §1.1 开始。
 

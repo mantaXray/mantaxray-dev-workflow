@@ -55,30 +55,41 @@
 
 ---
 
-> **原则层。** 与语言、领域、harness 都无关：只要用分支型版本控制就适用。
-> 具体的任务管理命令（分支字段写在哪、哪个命令会自动提交）属绑定层，由绑定文件接在本节之后。
+> **Principle layer.** Independent of language, domain, and harness: it applies wherever branch-based
+> version control is used. The concrete task-management commands — where the branch fields live, which
+> command commits on your behalf — belong to the binding layer, which follows this section.
 
-## 2. 分支与合并：一个任务一个分支，任务归档即合并
+## 2. Branch And Merge: One Task, One Branch, Merge On Archive
 
-**规则**
+**Rules**
 
-- 每个任务**单独开一个分支**，分支名与任务标识对应。
-- 任务归档时**立即合并回主干**，不攒。
-- 合并保持**线性历史**（`--ff-only`），冲突时先 rebase 再合。
-- **主干只接收合并，不直接提交。** 合并完成后**第一件事是切到新的工作分支**，不要停在主干上继续干活。
+- Every task gets **its own branch**, named after the task identifier.
+- Merge back to the trunk **as soon as the task is archived**. Do not batch merges.
+- Keep history **linear** (`--ff-only`); rebase before merging when there is a conflict.
+- **The trunk only receives merges; never commit to it directly.** After a merge, **the first thing you
+  do is switch to a new working branch** — do not keep working on the trunk.
 
-**判据**：一个 PR 应当能在**一次专注时段内审完**。审不完说明该拆——拆的时机是任务规划时，不是提 PR 时。
-拆分理由要留在仓库里（子任务挂到父任务下），**而不是只留在当时的对话里**。
+**Criterion**: one PR should be reviewable in **a single focused sitting**. If it is not, it should have
+been split — and the time to split is during task planning, not at PR time. Keep the reason for the
+split in the repository (subtasks attached to a parent), **not only in the conversation where it was decided**.
 
-**为什么**
+**Why**
 
-某项目曾在一条分支上积了 137 个 commit，交织需求、设计、协议、工具、产品代码、流程文档六类改动，三个后果：
+One project accumulated 137 commits on a single branch, interleaving six kinds of change: requirements,
+design, protocol, tooling, product code, and process documents. Three consequences:
 
-1. **二分定位失效。** `git bisect` 只能告诉你"是这 137 个里的某一个"，而它们跨越六个领域，定位到的 commit 很可能与症状毫无关系。
-2. **回退粒度太粗。** 想只撤掉协议的某个改动做不到——它和产品代码改动在同一串历史里。
-3. **审核成本非线性上升。** 大量 commit 是同一份文档的反复迭代，**中间态早被后续覆盖**，逐条审等于审已经不存在的内容；而按净差异审又丢掉了"为什么这么改"。**两头不讨好正是攒批量的代价。**
+1. **Bisect stops working.** `git bisect` can only tell you "one of these 137", and since they span six
+   areas, the commit it lands on is quite likely unrelated to the symptom.
+2. **Revert granularity is too coarse.** Backing out one protocol change alone is impossible — it shares
+   a history with the product-code changes.
+3. **Review cost grows non-linearly.** Many commits are iterations of the same document whose
+   **intermediate states have already been overwritten**, so reviewing commit by commit means reviewing
+   content that no longer exists; reviewing the net diff instead discards the "why". **Being bad both
+   ways is exactly the cost of batching.**
 
-**例外**：探索性工作可以在一个分支里多次提交，但合并前要整理成能读的历史，或明确说明"本分支为一次性探索，不追求可二分"。
+**Exception**: exploratory work may commit repeatedly on one branch, but before merging it must be
+tidied into a readable history — or explicitly marked as a one-off exploration that is not expected to
+be bisectable.
 
 > **绑定层。** 上一节的分支纪律与工具无关；这一节是它在 trellis 任务管理里的具体字段与命令。
 > 换 harness 时替换的是这一节。

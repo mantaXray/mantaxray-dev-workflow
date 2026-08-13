@@ -1,38 +1,41 @@
-# 前端站点坑点
+# Front-End Pitfalls
 
-> 用法：动手前按 [`pitfalls-index.md`](pitfalls-index.md) 查症状；踩到新坑先记项目本地，
-> 确认可跨项目复用后再反哺模板。
+> Usage: look up the symptom in [`pitfalls-index.md`](pitfalls-index.md) before starting. Record new
+> pitfalls in the project first; promote one to the template only once it is reusable across projects.
 
-## 结构与共享块
+## Structure And Shared Blocks
 
-### PIT-PAGE-001 - 共享结构在页面之间分叉
-- **规则**：`<head>`、导航、页脚在所有页面必须逐字一致；新增页面整块复制。
-- **触发**：加页面、改导航、调整字体或图标引用。
-- **失败模式**：只改了当前正在看的那一页，其余页面**在下一次改动前都不会有人发现**。
-- **检查**：改完全文搜共享标记，确认命中数 == 页面数。
+### PIT-PAGE-001 - Shared structure diverges between pages
+- **Rule**: `<head>`, nav, and footer must be identical on every page; copy the block wholesale for a new page.
+- **Triggers**: adding a page, editing nav, changing font or icon links.
+- **Failure mode**: only the page in front of you gets updated, and **nobody notices until the next change**.
+- **Check**: after editing, grep for a marker in the shared block and confirm the hit count equals the page count.
 
-### PIT-PAGE-002 - 只加了一种语言的文案
-- **规则**：任何出现在页面上的文案，两种语言一起加。
-- **失败模式**：切到另一种语言时该段落消失或回退成原文，看起来像"没写完"。
-- **检查**：切换语言通读整页。
+### PIT-PAGE-002 - Copy added in one language only
+- **Rule**: any user-visible text ships in both languages.
+- **Failure mode**: switching language makes the paragraph disappear or fall back to the source language.
+- **Check**: switch language and read the whole page.
 
-## 样式
+## Styling
 
-### PIT-STYLE-001 - 硬编码了令牌已覆盖的值
-- **规则**：颜色、字体族、动效曲线一律走 `:root` 令牌。
-- **失败模式**：令牌改了，硬编码处不动，**页面出现两种略微不同的同一个颜色**。
-- **检查**：搜旧值确认无残留。
+### PIT-STYLE-001 - Hardcoding a value a token already covers
+- **Rule**: colours, font stacks, and easing curves go through `:root` tokens.
+- **Failure mode**: the token is updated, the hardcoded copy is not, and **the page ends up with two
+  slightly different versions of the same colour**.
+- **Check**: search for the old literal and confirm no leftovers.
 
-## 资源与效果
+## Assets And Effects
 
-### PIT-ASSET-001 - 引用了不存在的资源
-- **规则**：引用前确认文件在；未使用的素材放归档目录。
-- **失败模式**：本地有缓存看不出来，**换台机器或清缓存后变成裂图**。
+### PIT-ASSET-001 - Referencing an asset that does not exist
+- **Rule**: confirm the file is present before referencing it; keep unused material in the archive directory.
+- **Failure mode**: a local cache hides it, and **it shows up as a broken image on another machine**.
 
-### PIT-FX-001 - canvas 效果在 `file://` 下抛异常
-- **规则**：装饰性 canvas 不用 `getImageData`；遮罩用 `drawImage` + 合成模式。
-- **失败模式**：本地 http 服务下正常，**双击打开时整个效果崩掉**——而后者正是这类站点的常见打开方式。
+### PIT-FX-001 - Canvas effect throws under `file://`
+- **Rule**: no `getImageData` in decorative canvases; do masking with `drawImage` plus composite operations.
+- **Failure mode**: fine over a local HTTP server, **the effect collapses on double-click** -- which is
+  the common way these sites get opened.
 
-### PIT-FX-002 - 每个效果各起一个动画循环
-- **规则**：全页共用一个 rAF 循环，离屏用 `IntersectionObserver` 暂停。
-- **失败模式**：页面看着没问题，**低端设备与笔记本电池上表现急剧劣化**，且很难归因到某一个效果。
+### PIT-FX-002 - One animation loop per effect
+- **Rule**: share one rAF loop per page; pause off-screen with `IntersectionObserver`.
+- **Failure mode**: the page looks fine and **degrades sharply on low-end devices and on battery**,
+  with no single effect obviously to blame.
