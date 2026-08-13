@@ -16,6 +16,18 @@
 - Main firmware entry points:
 - Build command:
 
+## File Header Values
+
+[`coding-standard.md`](coding-standard.md) §3.1 的文件头模板里那几个 `{{...}}` 占位符，
+**在这里填一次**，全项目通用——不要每个源文件各写各的，也不需要额外的本地副本：
+
+- `{{ORGANIZATION}}`:
+- `{{AUTHOR}}`:
+- `{{PROJECT_YEAR}}`: _项目工作年，不一定是当前自然年_
+
+> 模板仓库是公开的，所以那边只发占位符；真实姓名与组织名属于项目事实，
+> 落在本文件（随项目走，不回流模板）。**回流规则见模板仓库的坑点反哺 SOP。**
+
 ## Series Cheat Sheet Quick Link
 
 确认了 MCU series 之后，所有涉及 DMA buffer 放置、cache、Flash 布局的任务先看 [`pitfalls.md`](pitfalls.md) 顶部 Cheat Sheet 的对应列，再决定写哪些 `PIT-*` ID 进 PRD：
