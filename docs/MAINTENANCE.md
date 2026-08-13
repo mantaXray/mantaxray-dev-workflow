@@ -673,7 +673,7 @@ chmod +x .git/hooks/pre-push
 | 6 | 用 `git push --force` 推 main | 不允许。模板仓库的下游已经在依赖你的 commit hash；force-push 会让他们的 `--append` 状态错乱 |
 | 7 | 一时兴起删了 `templates/` 或 `docs/` 里的文件，validator 拦不住所有 | 删之前先在 CHANGELOG 写 BREAKING + 迁移指引 |
 | 8 | 模板里出现绝对路径 `D:\00_Work\...` | 用相对路径或占位符 `<repo-root>`；validator 不查这个 |
-| 8b | 论证里点名下游**私有仓库**（本仓库是开源的） | 公开文档写「某 MCU 框架仓库」这类泛称，真名只放 `docs/PRD.local.md`（`*.local.md` 已 gitignore）。validator §8b 全树扫描已登记的名字；新仓库要自己加进 `private_repo_patterns` |
+| 8b | 论证里描述下游**私有项目**（本仓库是开源的） | 仓库名、目录结构、文件路径、行数、收敛进度**一律只放 `docs/PRD.local.md`**（`*.local.md` 已 gitignore），公开文档只留结论（"存在跨仓库分叉，P0"）。**换成"某某类型的仓库"这类泛称不算脱敏**——名字去掉了，路径、行数、目录结构还在。validator §8b 只扫已登记的名字，拦不住这一类，得自己把关 |
 | 9 | 提交后才发现内嵌副本漂移了 | 上 pre-push hook（§6.3） |
 | 10 | 老下游项目几个月没升级、突然来问"为什么 marker 格式变了" | CHANGELOG 提前留好迁移命令，告诉他们对照执行 |
 

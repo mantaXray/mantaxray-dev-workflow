@@ -498,8 +498,10 @@ for path in REPO_ROOT.rglob("*"):
         if name in body:
             fail(
                 f"{rel} names a private downstream repository. This repo is public: "
-                f"use a generic description (e.g. '某 MCU 框架仓库') and keep the real "
-                f"name in docs/PRD.local.md."
+                f"state only the conclusion here and move the details to "
+                f"docs/PRD.local.md. Note that swapping the name for a generic "
+                f"description is NOT enough -- paths, line counts and directory "
+                f"structure describe someone else's repo just as well."
             )
 
 
