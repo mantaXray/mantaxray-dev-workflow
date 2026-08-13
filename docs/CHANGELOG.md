@@ -2,6 +2,31 @@
 
 > 只记录**下游会感知到**的跨项目影响。一行一条，按日期倒序，前缀 `BREAKING:` / `ADD:` / `DEL:` / `FIX:`。BREAKING 必须附下游迁移命令。详细约定见 [`MAINTENANCE.md`](MAINTENANCE.md) §7.2。
 
+## 2026-08-13 · 模板去个人化 + 判据侧规则回流
+
+> `.trellis/spec/` 的**规则内容**有变（协同规则与编码规范各三条），
+> registry URL 与模板 id 不变。已 init 的项目按 §4.2 同步即可。
+
+- BREAKING(轻): **文件头模板的 `Author` 由真名改为 `{{AUTHOR}}` 占位符**。
+  取值改在 `firmware/project-context.md` 新增的 "File Header Values" 一节里填，
+  **每个项目填一次**（与 `{{ORGANIZATION}}` / `{{PROJECT_YEAR}}` 并列）。
+  - 下游迁移：同步 `coding-standard.md` 与 `project-context.md` 后，在后者填上本项目的取值。
+    **已有源文件里写好的文件头不用动。**
+- ADD: `guides/claude-codex-collaboration.md` 三条——代码相位的禁止项从「改 PRD」扩到
+  「写入任何判据侧文件」并给出唯一出口（`impl-report.md` 的「给判据侧的建议」）；
+  交接前后各加一次 `git show --stat` 对账（报告以提交为准）。
+- ADD: `firmware/coding-standard.md` §3.3 三条——所有函数（含 `static`）都要
+  `@brief`/`@param`/`@return`；注释回答「为什么」；陈述硬件行为要写依据来源，
+  单一来源且未验证的显式标注「未验证」。
+- FIX: 模板与维护者文档里的现场事实、真人姓名、本机代理参数一律移出公开树，
+  只留可迁移的规则与结论。
+- FIX: **README 的安装命令一直是错的**——`npm install -g trellis` 装到的是 npm 上
+  不带 scope 的同名包（另一个项目，当前 4.x），本 registry 要的是
+  [`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis)。
+  维护者文档里一直写的是对的（`npm i -g @mindfoldhq/trellis@latest`），只有面向
+  新用户的 README 错，**照 README 走的人第一步就装错**。两个语言版都已改，
+  并链上上游仓库 [mindfold-ai/trellis](https://github.com/mindfold-ai/trellis)。
+
 ## 2026-08-11 · 公开仓库历史改写 + 开发/发布分离
 
 > **registry URL、模板 id、`.trellis/spec/` 内容全部不变。** 用 `trellis init` 的下游项目

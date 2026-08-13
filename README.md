@@ -7,6 +7,10 @@ English | [中文](README.zh-CN.md)
 > Trellis template registry for MCU firmware projects. Designed for
 > `trellis init --template ... --registry ...`.
 >
+> [Trellis](https://github.com/mindfold-ai/trellis) is the upstream CLI this
+> registry plugs into — it manages task phases and installs spec bundles into
+> `.trellis/`. This repo ships the bundles, not the tool.
+>
 > Supports IAR Embedded Workbench for Arm, STM32CubeIDE+GCC, or any other
 > MCU toolchain on a per-project basis; the spec only encodes the generic
 > differences.
@@ -49,7 +53,7 @@ Copy-paste, swap the **`<...>`** bits, done. Each step is explained in full unde
 **Path A — once per machine** (skip anything already installed)
 
 ```bash
-npm install -g trellis @openai/codex   # Codex = team default; Claude Code installs separately
+npm install -g @mindfoldhq/trellis @openai/codex   # Codex = team default; Claude Code installs separately
 ```
 
 > Codex users also need a one-time hook setting — see Path A step 4 below.
@@ -76,10 +80,14 @@ trellis init -y -u <your-name> --codex -t mcu-base -r gh:mantaXray/mantaxray-dev
 Skip any item that's already done on this machine.
 
 1. **Node.js + npm** (any active LTS version).
-2. **trellis CLI**:
+2. **trellis CLI** — [mindfold-ai/trellis](https://github.com/mindfold-ai/trellis),
+   published as [`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis):
    ```bash
-   npm install -g trellis
+   npm install -g @mindfoldhq/trellis
    ```
+   > The unscoped `trellis` on npm is **a different project**. Installing it
+   > gives you a CLI that has no `init` subcommand for this registry.
+   > The scoped package provides both `trellis` and `tl` as commands.
 3. **AI tool CLI** — install the ones your team actually uses:
    ```bash
    # Codex (team default; verify package name with OpenAI's current docs)

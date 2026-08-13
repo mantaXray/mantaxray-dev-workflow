@@ -6,6 +6,9 @@
 
 > MCU 固件项目的 Trellis 通用模板 registry。给 `trellis init --template ... --registry ...` 使用。
 >
+> [Trellis](https://github.com/mindfold-ai/trellis) 是上游 CLI，负责任务相位管理和把 spec
+> 装进项目的 `.trellis/`。**本仓库提供的是内容，不是那个工具。**
+>
 > 支持按项目实际选择 IAR Embedded Workbench for Arm、STM32CubeIDE+GCC 或其他 MCU 工具链；spec 内仅保留通用差异提示。
 >
 > 这套 spec **分两层**：**硅 / 工具链层**（内存拓扑、DMA 与 cache、Flash 粒度、IAR/CubeMX 工程结构）
@@ -32,7 +35,7 @@
 **Path A —— 每台机器一次性**(已装的跳过)
 
 ```bash
-npm install -g trellis @openai/codex   # Codex = 团队默认;Claude Code 单独装
+npm install -g @mindfoldhq/trellis @openai/codex   # Codex = 团队默认;Claude Code 单独装
 ```
 
 > Codex 用户还需要一次性配个 hook 开关 —— 见下面 Path A 第 4 步。
@@ -56,10 +59,13 @@ trellis init -y -u <你的名字> --codex -t mcu-base -r gh:mantaXray/mantaxray-
 ### Path A — 本机一次性准备（已做过的项跳过）
 
 1. **Node.js + npm**（任何 active LTS 版本均可）
-2. **trellis CLI**：
+2. **trellis CLI** —— [mindfold-ai/trellis](https://github.com/mindfold-ai/trellis)，
+   npm 上的包名是 [`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis)：
    ```bash
-   npm install -g trellis
+   npm install -g @mindfoldhq/trellis
    ```
+   > npm 上不带 scope 的 `trellis` 是**另一个项目**，装了它没有本 registry 要用的
+   > `init` 子命令。带 scope 的包同时提供 `trellis` 和 `tl` 两个命令。
 3. **AI 工具 CLI** —— 按你团队实际用的装：
    ```bash
    # Codex（团队默认；包名以 OpenAI 当前官方文档为准）
