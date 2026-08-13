@@ -60,67 +60,28 @@
 | trellis 行为断言的唯一数据源 + 实测门禁 | `scripts/trellis-compat.json` + `check_trellis_compat.py` | ✅ 校准至 0.6.14 |
 | 远端一致性检查（本地也算一个来源） | `scripts/check_remote_sync.py`、`push-all.sh` | ✅ |
 | 双镜像分发（GitHub 主 + Gitee 国内） | README B1 表 | ✅ 两个镜像均被 `--with-template` 实测覆盖 |
-| 私有开发仓 + 公开发布镜像的单向拓扑 | `private` / `origin` / `gitee`，`push-all.sh` | ✅ 2026-08-11 起 |
-| 私有仓库名不外泄 | `validate.py` §8b 全树扫描 | ✅ 反向验证过 |
-| 公开镜像 `main` 保护（禁 force-push + 禁删分支） | GitHub Rulesets / Gitee 分支设置 | ✅ 双向反向验证过 |
-| 维护者文档（维护 SOP / 变更记录 / 坑点回流 / 外部知识库 / 手工 fallback / 原则论证） | `docs/` | ✅ 不随 `trellis init` 下发 |
+| 私有开发仓 + 公开发布镜像的单向拓扑 | `private` / `origin` / `gitee`，`push-all.sh` | ✅ |
+| 维护者文档（维护 SOP / 变更记录 / 坑点回流 / 原则论证） | `docs/` | ✅ 不随 `trellis init` 下发 |
 
-**最近一轮大重组**（2026-08-10）：仓库更名 `trellis-mcu-templates` → `mantaxray-dev-workflow`，
-模板 id `mcu-stm32-base` → `mcu-base`，源按层重组且 `specs/` 改为生成物。
-细节与下游迁移命令见 CHANGELOG 同日条目。
+变更历史与下游迁移命令见 [`CHANGELOG.md`](CHANGELOG.md)。
 
-## 4. 下一步（按优先级）
+## 4. 下一步
 
 > 优先级判据：**先断根（消除副本增殖），再扩面（加领域），最后加形式（版本号）。**
-> 一次只推一项，遵循 `principles.md` P-12 的 WIP 上限。
+> 一次只推一项。
 
-### 4.1 P0 · 收敛跨仓库的重复规则
+| 优先级 | 要做什么 | 完成判据 |
+|---|---|---|
+| P0 | **收敛跨仓库的重复规则**——仓库内的副本增殖已由 compose 断根，跨仓库那一半还没有 | 每条规则只有一个源，其余是引用或实例化 |
+| P1 | **拆掉 `compose.json` 里登记的混层条目**——目前整文件归位、拆分挂 `todo` | `compose.json` 里不再有 `todo` |
+| P2 | **新增 `domains/web/` 与 `domains/service/`** —— 第二、第三个领域落成可安装模板 | 两个模板可 `trellis init` 装上，且原则层零改动 |
+| P3 | **上 semver**——方案已定（`MAINTENANCE.md` §7.3），触发条件是出现第一个"下游问我用的是哪版"的真实场景，不按日历 | 下游能一眼看出自己装的是哪版 |
 
-仓库内的副本增殖已由 compose 断根，**跨仓库那一半还没有**：同一条规则（提交规范、
-验证判据等）在若干下游项目的 `.trellis/spec/` 里各有一份手写副本，且已独立演化。
+**先 P1 再 P2**：领域层拆干净之前抽第二个领域，会把混层一起复制过去。
 
-处理规则：对得上原则 → 改成"原则 + 实例化"；产品特化 → 留在公司框架层；
-还没验证过的 → 退回个人层继续试。
-
-> **待收敛的具体清单（仓库、路径、行数、diff 进度）在 `docs/PRD.local.md`**——
-> 本地文件，`.gitignore` 已排除。本仓库开源，**下游项目的目录结构与文件规模同样属于
-> 不必对外的信息**，泛称也不写：这里只需要"存在跨仓库分叉、优先级 P0"这一个结论。
-
-**完成判据**：每条规则在跨仓库范围内只有一个源，其余是引用或实例化。
-
-### 4.2 P1 · 拆掉 `compose.json` 里 4 条已登记的混层 `todo`
-
-| 文件 | 待拆内容 |
-|---|---|
-| `principles/verification.md` | 构建命令那节属领域层 → `domains/mcu/` |
-| `bindings/trellis/role-split.md` | §1 分工原则属原则层；模型名应参数化 |
-| `domains/mcu/version-control.md` | §2 分支纪律属原则层，§1/§3 属领域层 |
-| `domains/mcu/pitfalls.md` | `PIT-SYNC` / `PIT-DOC` 属原则层 |
-
-现在整文件归位、拆分挂 `todo`，是**刻意不让它变成沉默的技术债**——但拆分本身没做。
-**先做 4.2 再做 4.3**：领域层拆干净之前抽第二个领域，会把混层复制过去。
-
-### 4.3 P2 · 抽 `domains/web/` 与 `domains/service/`
-
-素材已存在于已有的下游项目 spec 里，不用凭空造（出处见 `docs/PRD.local.md`）。
-这是对"原则层真的通用"的第一次真实检验——`principles.md` §7 的判定法（往博客领域映射一次）
-到时候要落成可安装模板，而不是停在论证里。
-
-### 4.4 P2 · GD32 三周产出去敏后归集进知识库
-
-公司层的准入门槛靠证据撑着；这批实践目前只有部分回流成 pitfall 条目。
-
-### 4.5 P3 · 上 semver
-
-团队规模上来后再做，方案已定（`MAINTENANCE.md` §7.3）：`index.json` 每个 template 加
-`version`，核心文件头加 `<!-- SPEC-VERSION: x.y.z -->`，CHANGELOG 按 version 分段。
-**触发条件**：出现第一个"下游问我用的是哪版"的真实场景，而不是按日历。
-
-### 4.6 待上游解锁（不是我们能推的）
-
-- **trellis 支持从 registry 装 skill** → 删掉 README 的 B3 步骤。
-  已由 `check_trellis_compat.py` 断言"技能未被安装"覆盖：**哪天这条断言开始失败，就是该删 B3 的信号。**
-- **`trellis init` 找不到模板时返回非 0** → 删掉 README 里"不要信退出码"的那段警告。
+**待上游解锁**（不是本仓库能推的）：trellis 支持从 registry 装 skill → 可删掉 README 的
+B3 手工步骤；`trellis init` 找不到模板时返回非 0 → 可删掉 README 里"不要信退出码"的警告。
+两条都已登记为 `check_trellis_compat.py` 的断言——**断言哪天开始失败，就是可以动手的信号。**
 
 ## 5. 依赖与风险
 
@@ -128,9 +89,8 @@
 |---|---|---|
 | trellis CLI（当前 0.6.14） | 上游破坏性变更让文档静默过期 | `trellis-compat.json` 集中断言 + 实测门禁；升级流程见 `MAINTENANCE.md` §2.6 |
 | `trellis init` 静默失败 | 打错 `-t` 会装上 fullstack spec 且退出码 0 | README 显式警告 + 门禁识别 fallback；**不要拿 `$?` 写自动化** |
-| GitHub / Gitee 双镜像漂移 | 下游按镜像 clone 到旧内容 | `check_remote_sync.py` 断言两个镜像互相一致、且都是私有仓的祖先；接在 `push-all.sh` 之后 |
-| 公开仓不再强制 PR + CI 绿 | 没跑 `validate.py` 就发布出去 | 门禁前移：`push-all.sh` 第一步 + pre-push hook + 公开仓 CI 事后校验，三处都跑 |
-| 论证要引用下游私有项目 | 仓库开源，写着写着就把下游的仓库名、目录结构、文件规模带出去了 | 明细一律只进 `docs/PRD.local.md`，公开文档只留结论；`validate.py` §8b 扫已登记的名字兜底。**泛称不等于脱敏**——名字换成"某某类型的仓库"，路径、行数、目录结构还在，那仍然是在对外描述别人的仓库 |
-| 改名重定向 | GitHub/Gitee 的旧名重定向暂时有效但会失效 | 下游尽快改 registry URL，**不要依赖重定向** |
-| 单人维护 | 长期不动 → 模板落后于下游实践 | `MAINTENANCE.md` §10 的节奏表；每完成一个下游项目走一次回流 |
+| GitHub / Gitee 双镜像漂移 | 下游按镜像 clone 到旧内容 | `check_remote_sync.py` 断言两个镜像一致，接在发布之后 |
 | 生成物与源漂移 | 有人直接改 `specs/` | `validate.py` 断言"提交的 == 重新合成的"，CI 强制。**改源，不要改产物。** |
+| 论证要引用下游私有项目 | 仓库开源 | 明细只进本地附录，公开文档只留结论。**泛称不等于脱敏**——名字换掉，路径、行数、目录结构还在 |
+
+> 维护侧的风险与节奏（发布门禁、单人维护、镜像认证等）属于 SOP，见 [`MAINTENANCE.md`](MAINTENANCE.md)。
