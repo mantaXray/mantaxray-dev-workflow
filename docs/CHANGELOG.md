@@ -30,6 +30,16 @@
   两个语言版都已改，并链上上游仓库 [mindfold-ai/trellis](https://github.com/mindfold-ai/trellis)。
 - FIX: 模板里的现场事实与真人姓名换成可迁移的表述，规则本身不变。
 
+## 2026-08-13 · 源按层拆干净（产物不变）
+
+> **`.trellis/spec/` 的规则内容没有变化**，文件名、章节编号、`PIT-*` ID 全部照旧。
+> 下游**不需要做任何事**。这条记在这里只是因为合成产物里多了几行「本节属哪一层」的标注。
+
+- DOCS: `verification.md` / `version-control.md` / `pitfalls.md` / `claude-codex-collaboration.md`
+  四份文件在模板仓库内部按层拆开了源（通用规则 → `principles/`，工具链与芯片相关 → `domains/mcu/`，
+  trellis 任务字段 → `bindings/trellis/`），由 `compose.json` 按顺序拼回同一个产物。
+  **产物的章节编号刻意保持不变**——下游文档里引用过 `version-control.md §2` 这类编号的不受影响。
+
 ## 2026-08-11 · 公开仓库历史改写 + 开发/发布分离
 
 > **registry URL、模板 id、`.trellis/spec/` 内容全部不变。** 用 `trellis init` 的下游项目

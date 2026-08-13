@@ -90,6 +90,13 @@ version_control_git = read_text("principles/commit-convention.md")
 version_control_svn = read_text("domains/mcu/version-control-svn.md")
 coding_standard = read_text("domains/mcu/coding-standard.md")
 pitfalls = read_text("domains/mcu/pitfalls.md")
+# Files composed from several layers: assert the *artefact*, not one source.
+# compose --check only proves "artefact == what the manifest says"; if a source
+# were dropped from the manifest, the artefact would regenerate happily and the
+# content would silently stop reaching downstream. These reads close that gap.
+composed_pitfalls = read_text("specs/mcu-base/firmware/pitfalls.md")
+composed_verification = read_text("specs/mcu-base/firmware/verification.md")
+composed_version_control = read_text("specs/mcu-base/firmware/version-control.md")
 pitfalls_index = read_text("domains/mcu/pitfalls-index.md")
 firmware_index = read_text("domains/mcu/index.md")
 project_context = read_text("domains/mcu/project-context.md")
@@ -289,6 +296,11 @@ assert_contains(version_control, r"version-control-git\.md",
 assert_contains(version_control, r"version-control-svn\.md",
                 "version-control.md entry should link to the optional SVN package")
 
+assert_contains(composed_version_control, "一个任务一个分支",
+                "composed version-control.md should keep the branch discipline section")
+assert_contains(composed_version_control, "session_auto_commit",
+                "composed version-control.md should keep the trellis branch-field binding")
+
 assert_contains(version_control_git, "iarbuild",
                 "version-control-git.md should reference iarbuild in the commit body template")
 assert_contains(version_control_git, "filter-repo",
@@ -331,8 +343,9 @@ assert_contains(project_context, "MCU", "project-context.md should capture MCU/t
 assert_contains(project_context, "ref_docs", "project-context.md should mention ignored local reference inputs")
 assert_contains(directory_structure, "USER CODE BEGIN/END", "directory-structure.md should document generated code boundaries")
 assert_contains(directory_structure, "IAR", "directory-structure.md should document IDE project synchronization")
-assert_contains(verification, "Required Checks By Change Type", "verification.md should include a change-type check matrix")
-assert_contains(verification, "Markdown Sync Check", "verification.md should include Markdown sync checks")
+assert_contains(composed_verification, "Required Checks By Change Type", "composed verification.md should include a change-type check matrix")
+assert_contains(composed_verification, "Build Commands By Toolchain", "composed verification.md should include toolchain build commands")
+assert_contains(composed_verification, "Markdown Sync Check", "composed verification.md should include Markdown sync checks")
 assert_contains(memory_placement, "DMA And Cache Rules", "memory-placement.md should include DMA/cache rules")
 assert_contains(memory_placement, "Map-File Check", "memory-placement.md should include map-file checks")
 assert_contains(uart_dma_protocol, "Receive Path Rules", "uart-dma-protocol.md should include receive path rules")
@@ -363,7 +376,8 @@ assert_contains(task_process, "session_auto_commit", "task-process.md should men
 
 assert_contains(pitfalls_index, "PIT-DMA-001", "pitfalls index should include stable pitfall IDs")
 assert_contains(pitfalls, "PIT-REPO-001", "pitfalls.md should include repository/tooling pitfalls")
-assert_contains(pitfalls, "PIT-DOC-002", "pitfalls.md should include feedback-loop guidance")
+assert_contains(composed_pitfalls, "PIT-DOC-002", "composed pitfalls.md should include feedback-loop guidance")
+assert_contains(composed_pitfalls, "PIT-SYNC-001", "composed pitfalls.md should include contract-sync pitfalls")
 assert_contains(pitfalls, r"pitfalls-<category>\.md",
                 "pitfalls.md should document the per-category split convention inline")
 assert_contains(feedback_loop, r"trellis init --append", "pitfall feedback loop should explain updating existing Trellis projects")
