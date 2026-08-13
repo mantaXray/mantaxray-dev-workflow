@@ -301,8 +301,12 @@ assert_contains(composed_version_control, "一个任务一个分支",
 assert_contains(composed_version_control, "session_auto_commit",
                 "composed version-control.md should keep the trellis branch-field binding")
 
-assert_contains(version_control_git, "iarbuild",
-                "version-control-git.md should reference iarbuild in the commit body template")
+# The principle layer must stay toolchain-free; the toolchain example lives in the
+# domain appendix, so assert each side where it now belongs.
+assert_not_contains(version_control_git, "iarbuild",
+                    "commit-convention.md is the principle layer -- keep toolchain names out of it")
+assert_contains(read_text("specs/mcu-base/firmware/version-control-git.md"), "iarbuild",
+                "composed mcu version-control-git.md should keep the toolchain example")
 assert_contains(version_control_git, "filter-repo",
                 "version-control-git.md should document the safe history-rewrite path")
 

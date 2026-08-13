@@ -28,12 +28,12 @@
       "replaces": "mcu-stm32-base",
       "files": [
         { "to": "firmware/verification.md",            "from": ["principles/verification.md", "domains/mcu/verification-build.md", "principles/verification-doc-sync.md"], "layer": "principle+domain" },
-        { "to": "firmware/version-control-git.md",     "from": "principles/commit-convention.md",       "layer": "principle" },
+        { "to": "firmware/version-control-git.md",     "from": ["principles/commit-convention.md", "domains/mcu/commit-examples.md"], "layer": "principle+domain" },
         { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
         { "to": "guides/firmware-reuse-guide.md",      "from": "principles/reuse-thinking.md",          "layer": "principle" },
         { "to": "guides/firmware-data-flow-guide.md",  "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
 
-        { "to": "guides/claude-codex-collaboration.md","from": ["bindings/trellis/role-split.md", "principles/criteria-implementation-split.md", "bindings/trellis/role-split-workflow.md"], "layer": "binding+principle", "todo": "模型名（Claude / Codex）仍写死在绑定层的分工表里，加第二套绑定时再参数化" },
+        { "to": "guides/claude-codex-collaboration.md","from": ["bindings/trellis/role-split.md", "domains/mcu/role-boundaries.md", "principles/criteria-implementation-split.md", "bindings/trellis/role-split-workflow.md"], "layer": "binding+domain+principle", "todo": "模型名（Claude / Codex）仍写死在绑定层，加第二套模型绑定时再参数化" },
         { "to": "guides/task-process.md",              "from": "bindings/trellis/task-process.md",      "layer": "binding" },
 
         { "to": "firmware/version-control.md",         "from": ["domains/mcu/version-control.md", "principles/branch-discipline.md", "bindings/trellis/branch-fields.md", "domains/mcu/version-control-numbering.md"], "layer": "domain+principle+binding" },
@@ -52,6 +52,31 @@
         { "to": "firmware/ui-display.md",              "from": "domains/mcu/ui-display.md",             "layer": "domain" },
         { "to": "guides/debug-symptom-index.md",       "from": "domains/mcu/debug-symptom-index.md",    "layer": "domain" },
         { "to": "guides/index.md",                     "from": "domains/mcu/guides-index.md",           "layer": "domain" }
+      ]
+    },
+    "web-base": {
+      "id": "web-base",
+      "name": "Web Base Spec",
+      "files": [
+        { "to": "web/verification.md",                 "from": ["principles/verification.md", "domains/web/verification-checks.md", "principles/verification-doc-sync.md"], "layer": "principle+domain" },
+        { "to": "web/version-control-git.md",          "from": ["principles/commit-convention.md", "domains/web/commit-examples.md"], "layer": "principle+domain" },
+        { "to": "web/version-control.md",              "from": ["principles/branch-discipline.md", "bindings/trellis/branch-fields.md"], "layer": "principle+binding" },
+        { "to": "web/pitfalls.md",                     "from": ["domains/web/pitfalls.md", "principles/pitfalls-process.md"], "layer": "domain+principle" },
+
+        { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/reuse-guide.md",               "from": "principles/reuse-thinking.md",          "layer": "principle" },
+        { "to": "guides/data-flow-guide.md",           "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
+
+        { "to": "guides/claude-codex-collaboration.md","from": ["bindings/trellis/role-split.md", "domains/web/role-boundaries.md", "principles/criteria-implementation-split.md", "bindings/trellis/role-split-workflow.md"], "layer": "binding+domain+principle" },
+        { "to": "guides/task-process.md",              "from": "bindings/trellis/task-process.md",      "layer": "binding" },
+
+        { "to": "web/index.md",                        "from": "domains/web/index.md",                  "layer": "domain" },
+        { "to": "web/static-site.md",                  "from": "domains/web/static-site.md",            "layer": "domain" },
+        { "to": "web/styling-and-i18n.md",             "from": "domains/web/styling-and-i18n.md",       "layer": "domain" },
+        { "to": "web/assets-and-effects.md",           "from": "domains/web/assets-and-effects.md",     "layer": "domain" },
+        { "to": "web/pitfalls-index.md",               "from": "domains/web/pitfalls-index.md",         "layer": "domain" },
+        { "to": "web/project-context.md",              "from": "domains/web/project-context.md",        "layer": "domain" },
+        { "to": "guides/index.md",                     "from": "domains/web/guides-index.md",           "layer": "domain" }
       ]
     }
   }

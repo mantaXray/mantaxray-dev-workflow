@@ -13,7 +13,7 @@
 ### 模式 A：Claude + Codex 双轨（推荐 —— 文档完整描述的模式）
 
 - Claude 负责 task / docs 侧（PRD、brainstorm、Trellis 任务管理、文档维护）
-- Codex 负责 code 侧（C/H 代码实现、编译验证、commit）
+- Codex 负责 code 侧（产品代码实现、构建验证、commit）
 - 两个 agent 严格分工：**Claude 不写产品代码与单元测试，Codex 不写 PRD 与门禁/平台模型**
 - 分界线是**实现侧 / 判据侧**，不是「代码 / 非代码」——判据侧的脚本也是代码，但归 Claude（理由见 §1）
 - §1~§7 所有规则**直接适用**
@@ -47,7 +47,7 @@
 因此模式 B / C 下，下面三条**替代**交叉复核，不是可选项：
 
 1. **判据的期望值必须来自实现之外**：文档 / 外部工具 / 性质判据三选一，
-   三种来源的定义与取舍见 [`../firmware/verification.md`](../firmware/verification.md)。
+   三种来源的定义与取舍见本领域的验证 spec（`verification.md`）。
    **严禁"跑一遍实现、把输出记下来当作期望值"**——那样测试只能证明实现自洽。
 2. **不许在同一个相位里既改实现又改判它的判据。** 判据要改先停下，
    在任务件里写明"为什么判据本身错了"，再改；不能顺手把判据调成能过。
@@ -65,8 +65,8 @@
 
 | 角色 | Claude（**判据侧** + task / 文档） | Codex（**实现侧**） |
 |---|---|---|
-| **主要职责** | 需求收敛、PRD 编写、方案设计、文档维护、Trellis 任务管理、**门禁脚本 / 仿真平台模型 / golden vector 取值** | C/H 代码实现、**单元测试编写**、编译验证、跑 host/仿真/目标编译 |
-| **能写什么** | `.trellis/tasks/**`、`doc/**`、`.trellis/spec/**`、`.trellis/workspace/**`、纯文档；**以及 `tools/**` 下的门禁与判据脚本、仿真平台描述（`.repl` 等）** | `Core/**`、`User/**`、`Drivers/**`、`Middlewares/**` 等所有产品 C/H 代码；单元测试；CubeMX 的 `USER CODE` 块 |
-| **不能写什么** | **绝对不能改产品 C/H 代码**（即使一行）；不能改单元测试；不能 `git commit` 代码改动 | 不能改 PRD / 方案文档；**不能改门禁脚本与平台模型**（发现问题写进报告，由 Claude 改） |
+| **主要职责** | 需求收敛、PRD 编写、方案设计、文档维护、Trellis 任务管理、**门禁脚本 / 平台模型 / golden vector 取值** | 产品代码实现、**测试编写**、构建验证 |
+| **能写什么** | `.trellis/tasks/**`、`doc/**`、`.trellis/spec/**`、`.trellis/workspace/**`、纯文档；**以及 `tools/**` 下的门禁与判据脚本、平台模型** | 全部产品代码与测试（**本领域的具体路径见下**） |
+| **不能写什么** | **绝对不能改产品代码**（即使一行）；不能改测试；不能 `git commit` 代码改动 | 不能改 PRD / 方案文档；**不能改门禁脚本与平台模型**（发现问题写进报告，由 Claude 改） |
 | **复核谁** | **复核 Codex 的实现** | **复核 Claude 的判据与平台模型** |
 | **Trellis 阶段** | Phase 1（Plan）+ Phase 3（Finish 阶段文档与 spec 更新） | Phase 2（Execute），包括 implement + check |

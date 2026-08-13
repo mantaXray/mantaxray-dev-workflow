@@ -100,9 +100,9 @@ Codex 启动时必须读取（按重要性排序）：
 2. 优化方案：`doc/优化方案_*.md`（本次任务的）
 3. 当前设计基线：`doc/软件设计说明_*.md`
 4. `implement.jsonl` 列出的所有 spec / 参考文档
-5. 坑点索引：`.trellis/spec/firmware/pitfalls-index.md`，并按任务类型打开 `.trellis/spec/firmware/pitfalls.md` 对应章节
-6. 跨模块任务还要读 `.trellis/spec/guides/firmware-data-flow-guide.md`，新增 helper/复用路径时读 `.trellis/spec/guides/firmware-reuse-guide.md`
-7. 实际 C/H 代码（按 PRD Implementation Plan 中列出的文件清单）
+5. 坑点索引：本领域 spec 目录下的 `pitfalls-index.md`，并按任务类型打开 `pitfalls.md` 对应章节
+6. 跨层任务还要读 `guides/` 下的跨层思考指南，新增 helper / 复用路径时读复用指南（入口见 `guides/index.md`）
+7. 实际产品代码（按 PRD Implementation Plan 中列出的文件清单）
 
 `implement.jsonl` 只放实现所需路径和简短用途说明；`check.jsonl` 放验证阶段要读的 spec、AC、测试文档、坑点和待检查文件。不要把大段代码粘进这两个文件。
 
@@ -111,7 +111,7 @@ Codex 启动时必须读取（按重要性排序）：
 Codex 改完代码、编译通过、check 通过后，产出 `impl-report.md`，内容包括：
 
 - 列出实际改了哪些文件、相对 PRD Implementation Plan 是否有偏差
-- 编译输出（make / IAR / CubeIDE 完整 log 的关键行）、测试与门禁结果（用变化量：`114 → 123 全过`）
+- 构建输出（完整 log 的关键行）、测试与门禁结果（用变化量：`114 → 123 全过`）
 - 任何在实现过程中发现的、PRD 没覆盖的边缘情况（让 Claude 决定补 PRD 还是单独跟进）
 - **判据侧的问题**（门禁脚本 / 平台模型 / golden vector 对不上手册或行为不合理）——
   照实写，**不要为了让它变绿而改实现**
@@ -166,12 +166,12 @@ Claude 收到反馈后：
 | ❌ 禁止行为 | 为什么 |
 |---|---|
 | 修改**产品** `.c` / `.h` 文件 | 越界；Codex 是实现侧 owner。判据侧的 `tools/**` 脚本与平台模型**不在此列**，那是 Claude 的活 |
-| 修改 `Drivers/` `Middlewares/` 等 vendor / 生成代码 | 同上 |
+| 修改 vendor 目录与工具生成的代码 | 同上 |
 | **修改单元测试** | 单测归实现侧。判据侧改测试 = 把判据调成能过自己写的门禁，等于自己复核自己 |
-| 执行 `iarbuild` / `make` 等编译命令 | 编译验证归 Codex；Claude 的编译输出会污染上下文（按项目实际工具链选择命令） |
+| 执行项目的构建命令 | 构建验证归 Codex；Claude 的构建输出会污染上下文 |
 | 在 brainstorm 阶段就跳到"我来写代码" | 违反协同流程 |
 | 在 PRD / 方案文档里嵌入大段可直接 copy-paste 的 C 代码片段 | 这是 Codex 的工作；Claude 应描述设计意图，不应预写实现 |
-| `git commit` 产品代码改动 | 实现侧的 commit 归 Codex；判据侧产物由 Claude 自己 commit（见 [`../firmware/version-control.md`](../firmware/version-control.md) §5） |
+| `git commit` 产品代码改动 | 实现侧的 commit 归 Codex；判据侧产物由 Claude 自己 commit（见本领域的版本控制 spec） |
 | 复核自己写的判据 / 平台模型 | 复核是交叉的，谁都不复核自己那一侧 |
 
 ### 3.2 Codex 严禁 / 代码相位严禁
@@ -218,7 +218,7 @@ Claude 收到反馈后：
 |---|---|---|
 | 当前设计基线 | `软件设计说明_<scope>.md` | `doc/` |
 | 优化方案 | `优化方案_<YYYY-MM-DD>_<scope>.md` | `doc/` |
-| 项目坑点记录 | `pitfalls.md` / `坑点记录.md` | `doc/` 或 `.trellis/spec/firmware/` |
+| 项目坑点记录 | `pitfalls.md` / `坑点记录.md` | `doc/` 或本领域的 `.trellis/spec/` 目录 |
 | 项目缺陷记录 | `defect_log.md` | `doc/`（见 [`defect-log.md`](defect-log.md)） |
 | 任务 PRD | `prd.md` | `.trellis/tasks/<MM-DD-slug>/` |
 | 任务设计 *（复杂任务）* | `design.md` | `.trellis/tasks/<MM-DD-slug>/` |
@@ -252,8 +252,8 @@ Phase 1 (Plan)          任务相位 [模式 A: Claude 主导 —— 判据侧]
 Phase 2 (Execute)       代码相位 [模式 A: Codex 主导 —— 实现侧]
   ├─ 读 PRD + design.md + implement.md + spec
   ├─ 读 pitfalls-index.md + 相关 pitfalls 条目
-  ├─ 改产品代码 + 写单元测试
-  ├─ 编译验证（例如 iarbuild 或 make）
+  ├─ 改产品代码 + 写测试
+  ├─ 构建验证（按项目工具链）
   ├─ trellis-check
   └─ impl-report.md                 ← 含"判据侧有问题"的条目，不自行绕开
                                        ⇅ 开发者手动切换模型
@@ -265,7 +265,7 @@ Phase 2.5 (Cross-review) 交叉复核 [模式 A: 双向，谁都不复核自己�
   └─ 处置：分级修复 + 记缺陷（引入方/发现方按当场事实填）
                                        ⇅ 开发者手动切换模型
 Phase 3 (Finish)        相位接力 [模式 A: Claude + Codex 接力]
-  ├─ 代码相位: git commit 代码改动（先 bump 版本宏）
+  ├─ 代码相位: git commit 代码改动（先按本领域版本规范 bump）
   ├─ 判据侧: commit 判据产物（不 bump 版本宏）
   ├─ 任务相位: 更新 doc/软件设计说明_*.md 到与新代码一致
   ├─ 任务相位: 缺陷记录回头核一遍——归属对不对、固化去向填了没

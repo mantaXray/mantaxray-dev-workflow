@@ -1,4 +1,4 @@
-# Firmware Verification
+# Verification And Judgment Criteria
 
 > Run the narrowest reliable check that proves the changed behavior. Do not claim completion without fresh output.
 

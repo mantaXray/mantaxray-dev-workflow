@@ -10,7 +10,7 @@ Common targets:
 
 - `doc/软件设计说明_*.md`
 - `doc/优化方案_*.md`
-- `.trellis/spec/<domain>/`（MCU 项目即 `firmware/`）
+- `.trellis/spec/` 下本领域的 spec 目录
 - `.trellis/spec/guides/`
 - project protocol documents
 - source comments
