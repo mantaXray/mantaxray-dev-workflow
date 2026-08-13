@@ -139,6 +139,22 @@ case "$PUBLISH_MODE" in
 esac
 
 if [ "$should_publish" -eq 1 ]; then
+  # 发布前最后一道闸：本地附录（docs/*.local.md）只该活在 private-docs 孤儿分支上。
+  # 它们平时靠 .gitignore 挡着，但 `git add -f` 一次就能绕过去，而绕过去的后果是
+  # 下游私有项目的清单进公开镜像 —— 那是删不干净的（镜像会被缓存和索引）。
+  LEAKED="$(git ls-tree -r --name-only "$PUBLISH_BRANCH" | grep -E '\.local\.md$' || true)"
+  if [ -n "$LEAKED" ]; then
+    echo "==> 拒绝发布：$PUBLISH_BRANCH 的树里有本地附录文件"
+    echo "$LEAKED" | sed 's/^/      /'
+    echo "    这些只能存在于 private-docs 分支（见 scripts/save-local-docs.sh）。"
+    echo "    先把它们从 $PUBLISH_BRANCH 的历史里去掉再发布。"
+    echo ""
+    mark_failed "publish(本地附录进了 $PUBLISH_BRANCH)"
+    should_publish=0
+  fi
+fi
+
+if [ "$should_publish" -eq 1 ]; then
   echo "==> 发布 $PUBLISH_BRANCH 到公开镜像：${PUBLISH_REMOTES[*]}"
   echo "    ⚠️  这一步内容对外公开。私有仓库名、内网地址、现场数据都不该在里面"
   echo "        （validate.py §8b 扫过已登记的名字，但它只认登记过的）。"
@@ -199,6 +215,8 @@ for item in "${FAILED[@]}"; do
     publish*)
       echo "  [发布]"
       echo "    - 只有 main 能发布到公开镜像。先把分支合进 main 再跑本脚本"
+      echo "    - 本地附录（*.local.md）不能进 main：存到 private-docs 分支"
+      echo "        bash scripts/save-local-docs.sh"
       ;;
     topology)
       echo "  [拓扑一致性]"

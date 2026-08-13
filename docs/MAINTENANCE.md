@@ -555,6 +555,30 @@ python scripts/validate.py
 
 绿了再 commit。红了不要硬 push。
 
+### 6.2b 本地附录（`docs/*.local.md`）存哪
+
+公开文档只留结论，明细（下游项目的真实仓库名、待收敛清单、机器相关配置）写进
+`docs/*.local.md`。这类文件被 `.gitignore` 挡在 `main` 之外——**因为 `main` 是一字不差
+推到两个公开镜像的东西，同一个分支做不到"私有仓有、镜像没有"**。
+
+代价是它们本来只存在于一台机器上。落点是 `private-docs` 这个**孤儿分支**
+（与 `main` 无共同祖先，因而不会被误 merge），只推私有仓：
+
+```bash
+bash scripts/save-local-docs.sh          # 存一版并推 private
+bash scripts/save-local-docs.sh --no-push
+```
+
+换机器取回：
+
+```bash
+git fetch private private-docs:private-docs
+git show private-docs:docs/PRD.local.md > docs/PRD.local.md
+```
+
+脚本全程用底层命令拼对象，**不碰工作区**，跑前跑后 `git status` 一样。
+`push-all.sh` 发布前会拒绝"`main` 的树里出现 `*.local.md`"，兜住 `git add -f` 这类绕过。
+
 ### 6.3 给自己一个 git pre-push hook
 
 强烈推荐。一次配置，自动拦截。
