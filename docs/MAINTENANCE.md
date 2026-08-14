@@ -149,17 +149,43 @@ trellis init -t mcu-base -r <registry-url>
 
 ## 1. 仓库目录结构
 
+> **先记住这个仓库的基本形状**：内容分**源**和**产物**两半。
+> 源按层组织（`principles/` + `domains/` + `bindings/`），产物是 `specs/` 下面那两套可安装模板，
+> 由 `scripts/compose.py` 按 `compose.json` 生成。**永远改源，不要改产物**——
+> `validate.py` 会断言"提交的 `specs/` == 重新合成的 `specs/`"，手改产物必被 CI 打回。
+
 ```
 mantaxray-dev-workflow/
 ├── index.json                    # 模板清单，trellis 用这个发现可装的模板
-├── README.md                     # 给下游用户看的入门
+├── compose.json                  # ★ 合成清单：哪个源文件出现在哪个模板的哪个位置（唯一数据源）
+├── README.md / README.zh-CN.md   # 给下游用户看的入门（双语，改一个要同步另一个）
+│
+│   ── 源（按层组织，这里才是你该改的地方）──────────────────
+├── principles/                   # 无厂商、无领域的过程层（9 个）
+│                                 #   判据独立于实现、提交规范、分支纪律、缺陷记录、
+│                                 #   复用思考、跨层思考、验证与文档同步……
+│                                 #   ★ 两个模板共用同一份，禁止写入任何工具/芯片名
+├── domains/                      # 领域层：一个领域一个子目录
+│   ├── mcu/                      #   MCU 固件（20 个）：内存放置/DMA/Flash/RTOS/UI/存储/
+│   │                             #   命令契约/坑点库/编码规范/版本控制（含 SVN 双轨）
+│   ├── web/                      #   零构建静态站（11 个）：无构建边界/多页 chrome 一致/
+│   │                             #   :root token/i18n/资产与特效/坑点库
+│   └── service/                  #   预留，尚无内容（见 PRD §4 的 P2）
+├── bindings/                     # 绑定层：与具体 harness / 工具耦合的部分
+│   └── trellis/                  #   角色分工与交叉复核、任务相位流程、分支字段（4 个）
+│
+│   ── 产物（compose.py 生成，只读）────────────────────────
 ├── specs/                        # ← trellis init 会装到下游 .trellis/spec/
-│   └── mcu-base/
-│       ├── firmware/             #   AI 任务时读的规则
-│       └── guides/               #   AI 流程导航/协同规则
-├── skills/                       # ← trellis init 会装到下游 .claude/skills/ 或 .codex/skills/
-│   └── mcu-bootstrap/
-│       └── SKILL.md              #   一键收尾新项目的 skill
+│   ├── mcu-base/                 #   ⚠️ 生成物，不要手改
+│   │   ├── firmware/             #     AI 任务时读的规则
+│   │   └── guides/               #     AI 流程导航/协同规则
+│   └── web-base/
+│       ├── web/
+│       └── guides/
+│
+├── skills/                       # ← 应装到下游 .claude/skills/ 或 .codex/skills/
+│   └── mcu-bootstrap/            #   （trellis 目前装不了 skill，需手工 B3）
+│       └── SKILL.md              #   一键收尾新项目：AGENTS.md 托管块 / .gitignore / svn:ignore
 ├── templates/                    # ← 仅本仓库内部用，不发下游
 │   ├── README.md                 #   说明本目录契约
 │   ├── agents-bootstrap-block.md
@@ -169,24 +195,38 @@ mantaxray-dev-workflow/
 ├── docs/                         # ← 仅维护者文档，不发下游
 │   ├── MAINTENANCE.md            #   本文件
 │   ├── PRD.md                    #   一页看清：目标 / 范围 / 现状 / 下一步
+│   ├── CHANGELOG.md              #   跨项目影响的变更记录
 │   ├── bootstrap-checklist.md    #   AI 全不可用时的手工 fallback
 │   ├── pitfall-feedback-loop.md  #   坑点反哺 SOP
 │   ├── external-knowledge-base.md#   搭建外部知识库的指南
 │   ├── principles.md             #   原则清单：与领域/模型/harness 无关的那部分（个人框架种子）
 │   ├── trellis-compat.md         #   随 trellis 升级的流程（数据在 scripts/trellis-compat.json）
-│   └── CHANGELOG.md              #   (推荐) 跨项目影响的变更记录
+│   ├── branch-protection-setup.md#   分支保护配置
+│   └── *.local.md                #   本地附录（gitignore，放私有仓名等不能公开的明细）
 ├── scripts/
-│   ├── validate.py               # 仓库内部一致性检查器
+│   ├── compose.py                # ★ 源 → specs/ 的合成器
+│   ├── validate.py               # 仓库内部一致性检查器（含"产物 == 重新合成"断言）
 │   ├── trellis-compat.json       # 本仓库对 trellis 行为的全部断言（唯一数据源）
 │   ├── check_trellis_compat.py   # 门禁：拿真实 trellis 验上面这些断言
-│   └── check_remote_sync.py      # 门禁：公开镜像是否一致、且都是私有主仓库的祖先
-└── .github/workflows/validate.yml# CI 配置（如果用 GitHub）
+│   ├── check_remote_sync.py      # 门禁：公开镜像是否一致、且都是私有主仓库的祖先
+│   ├── push-all.sh               # 推私有主仓库；在 main 上时顺带发布两个公开镜像
+│   └── save-local-docs.sh        # 备份 *.local.md（它们不进 git）
+└── .github/workflows/validate.yml# CI 配置
 ```
 
-**记住这一条**：每次新增文件，问自己**「AI 在跑下游项目任务时会读吗」**。
-- 会读 → `specs/`
-- 不会读、但 AI bootstrap 时需要 → `skills/` 或 `templates/`
-- 只是给我自己/团队维护看 → `docs/`
+**新增文件时，先问「这是源还是产物」，再问「谁会读」**：
+
+| 内容性质 | 放哪 |
+|---|---|
+| 换个领域也成立、换个 AI 工具也成立 | `principles/` |
+| 只对某一类项目成立（固件 / 静态站 / 服务） | `domains/<领域>/` |
+| 依赖某个具体 harness 或工具的形态 | `bindings/<工具>/` |
+| AI bootstrap 时需要，但不是任务时读的规则 | `skills/` 或 `templates/` |
+| 只给维护者看 | `docs/` |
+| **下游 AI 跑任务时读的规则** | **不直接放**——写进上面三个源层，再在 `compose.json` 登记，跑 `compose.py` 生成到 `specs/` |
+
+> 拿不准一条规则属于原则层还是领域层，用这个反问：**"换一块芯片、换一个 AI 工具，这条还成立吗？"**
+> 都成立 → `principles/`；只有换工具成立 → `domains/`；都不成立 → `bindings/`。
 
 ---
 
