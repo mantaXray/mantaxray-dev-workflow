@@ -24,6 +24,32 @@
   slightly different versions of the same colour**.
 - **Check**: search for the old literal and confirm no leftovers.
 
+### PIT-STYLE-002 - Descendant selector captures the elements JS injects later
+- **Rule**: a container rule written as `.parent tag { }` matches **every** `tag` beneath it, including
+  ones script inserts at runtime. Where JS wraps content into new elements, scope the container rule to
+  direct children (`.parent > tag`) or reset the inherited box model on the injected unit.
+- **Triggers**: adding a per-word or per-character reveal, or any `createElement` inserted into a
+  container that already has styles.
+- **Failure mode**: the override rule for the new unit lists only the animation properties
+  (`opacity`, `transform`, `transition`), so spacing set on the container -- `padding`,
+  `letter-spacing` -- silently applies to every unit as well. **The CSS reads correctly on its own;
+  the layout only breaks once the script runs**, and a fixed-height container with `overflow:hidden`
+  clips the evidence. Sibling elements matched by a different selector are untouched, so the result
+  looks like a partial glitch rather than a systematic one.
+- **Check**: for each `.parent tag { }` rule, ask whether script ever inserts that tag underneath;
+  view the effect after it has run, not just the stylesheet.
+
+### PIT-STYLE-003 - New layout utility brings its own breakpoint
+- **Rule**: breakpoint values come from the set already in the stylesheet. A new layout utility joins
+  an existing `@media` block, and replicates the edge treatment the neighbouring utilities apply when
+  they collapse (dropping the trailing border, and so on).
+- **Triggers**: adding a grid or layout helper; migrating a section from an old helper to a new one.
+- **Failure mode**: a narrow band of viewport widths where the new utility and the established grids
+  disagree -- one already single-column, the other still multi-column on the same page.
+  **Neither of the two widths anyone actually tests falls inside the band**.
+- **Check**: grep `@media(max-width:` and confirm the number of distinct values did not grow; resize
+  through the full range rather than sampling desktop and phone.
+
 ## Assets And Effects
 
 ### PIT-ASSET-001 - Referencing an asset that does not exist
