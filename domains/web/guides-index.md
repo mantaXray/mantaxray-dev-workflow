@@ -10,6 +10,8 @@
 | [`reuse-guide.md`](reuse-guide.md) | Look for what exists before adding | Before adding styles, scripts, or page structure |
 | [`data-flow-guide.md`](data-flow-guide.md) | How many layers one change touches | Changes spanning HTML / styles / scripts / copy |
 | [`defect-log.md`](defect-log.md) | How to keep a defect log, and its two disciplines | When review finds something |
+| [`doc-writing-guide.md`](doc-writing-guide.md) | Style, terminology threshold, layout, self-check for documents people review | Writing any reviewed document |
+| [`spec-document-set.md`](spec-document-set.md) | Which documents a formally reviewed project keeps, and which one owns what | Projects with review, freeze, or archiving |
 
 ## Why "Thinking" Guides
 

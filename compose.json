@@ -30,6 +30,8 @@
         { "to": "firmware/verification.md",            "from": ["principles/verification.md", "domains/mcu/verification-build.md", "principles/verification-doc-sync.md"], "layer": "principle+domain" },
         { "to": "firmware/version-control-git.md",     "from": ["principles/commit-convention.md", "domains/mcu/commit-examples.md"], "layer": "principle+domain" },
         { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/doc-writing-guide.md",         "from": "principles/doc-writing.md",             "layer": "principle" },
+        { "to": "guides/spec-document-set.md",         "from": "principles/spec-document-set.md",       "layer": "principle" },
         { "to": "guides/firmware-reuse-guide.md",      "from": "principles/reuse-thinking.md",          "layer": "principle" },
         { "to": "guides/firmware-data-flow-guide.md",  "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
 
@@ -64,6 +66,8 @@
         { "to": "web/pitfalls.md",                     "from": ["domains/web/pitfalls.md", "principles/pitfalls-process.md"], "layer": "domain+principle" },
 
         { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/doc-writing-guide.md",         "from": "principles/doc-writing.md",             "layer": "principle" },
+        { "to": "guides/spec-document-set.md",         "from": "principles/spec-document-set.md",       "layer": "principle" },
         { "to": "guides/reuse-guide.md",               "from": "principles/reuse-thinking.md",          "layer": "principle" },
         { "to": "guides/data-flow-guide.md",           "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
 
