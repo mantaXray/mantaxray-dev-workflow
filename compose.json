@@ -24,6 +24,8 @@
         { "to": "firmware/verification.md",            "from": "principles/verification.md",            "layer": "principle", "todo": "构建命令那节属领域层，待拆到 domains/mcu/" },
         { "to": "firmware/version-control-git.md",     "from": "principles/commit-convention.md",       "layer": "principle" },
         { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/doc-writing-guide.md",         "from": "principles/doc-writing.md",             "layer": "principle" },
+        { "to": "guides/spec-document-set.md",         "from": "principles/spec-document-set.md",       "layer": "principle" },
         { "to": "guides/firmware-reuse-guide.md",      "from": "principles/reuse-thinking.md",          "layer": "principle" },
         { "to": "guides/firmware-data-flow-guide.md",  "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
 
