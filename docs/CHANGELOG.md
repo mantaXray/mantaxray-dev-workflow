@@ -8,6 +8,20 @@
 > **维护侧的流水不写在这里**（CI、门禁脚本、分支保护、仓库拓扑、维护者文档的增删）——
 > 那些下游感知不到，属于本仓库自己的运维史。
 
+## 2026-08-14 · web 坑点库补两条
+
+> `specs/web-base/web/` 的规则内容有变，`mcu-base` 不受影响。
+> registry URL 与模板 id 不变。已装 `web-base` 的项目按 §4.2 同步 `pitfalls.md` 与 `pitfalls-index.md`。
+
+- ADD: `web/pitfalls.md` 两条，均由下游一次真实提交的第三方评审复核得出——
+  - `PIT-STYLE-002` **后代选择器捕获 JS 后插入的元素**：`.parent tag{}` 会匹配脚本运行时
+    插入的同类元素；覆盖规则若只列动画属性，容器上的 `padding`/`letter-spacing` 会照常生效。
+    样式表单看是对的，**只有脚本跑起来才崩**，定高 + `overflow:hidden` 还会把证据裁掉。
+  - `PIT-STYLE-003` **新布局工具类自带断点**：断点值必须取自样式表里已有的那一组，
+    并复刻邻近工具类塌缩时的收边处理。否则会留下一段窄视口区间两套网格列数打架，
+    **而那段区间恰好不在任何人实际测的两个宽度上**。
+- ADD: `web/pitfalls-index.md` 的 ID 表与症状表同步补两行。
+
 ## 2026-08-13 · 模板去个人化 + 判据侧规则回流
 
 > `.trellis/spec/` 的**规则内容**有变（协同规则与编码规范各三条），
@@ -29,6 +43,16 @@
   [`@mindfoldhq/trellis`](https://www.npmjs.com/package/@mindfoldhq/trellis)。
   两个语言版都已改，并链上上游仓库 [mindfold-ai/trellis](https://github.com/mindfold-ai/trellis)。
 - FIX: 模板里的现场事实与真人姓名换成可迁移的表述，规则本身不变。
+
+## 2026-08-13 · 源按层拆干净（产物不变）
+
+> **`.trellis/spec/` 的规则内容没有变化**，文件名、章节编号、`PIT-*` ID 全部照旧。
+> 下游**不需要做任何事**。这条记在这里只是因为合成产物里多了几行「本节属哪一层」的标注。
+
+- DOCS: `verification.md` / `version-control.md` / `pitfalls.md` / `claude-codex-collaboration.md`
+  四份文件在模板仓库内部按层拆开了源（通用规则 → `principles/`，工具链与芯片相关 → `domains/mcu/`，
+  trellis 任务字段 → `bindings/trellis/`），由 `compose.json` 按顺序拼回同一个产物。
+  **产物的章节编号刻意保持不变**——下游文档里引用过 `version-control.md §2` 这类编号的不受影响。
 
 ## 2026-08-11 · 公开仓库历史改写 + 开发/发布分离
 

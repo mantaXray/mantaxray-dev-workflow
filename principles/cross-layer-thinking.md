@@ -1,4 +1,4 @@
-# Firmware Data Flow Guide
+# Cross-Layer Data Flow Guide
 
 > Use this guide before changing behavior that crosses ISR, queue, task, parser, command, display, storage, or host boundaries.
 
@@ -15,7 +15,7 @@ For each hop, record:
 
 - owner: ISR, task, service, parser, or UI
 - data shape: bytes, descriptor, parsed struct, snapshot, file record
-- lifetime: copied, borrowed, static, DMA-owned, task-owned
+- lifetime: copied, borrowed, static, owned by a peripheral/driver, owned by a task
 - failure path: drop, retry, resync, timeout, error code
 - verification: test, build, map check, hardware smoke, or skipped reason
 
@@ -34,5 +34,5 @@ For each hop, record:
 - [ ] Every shared buffer has producer, consumer, and release rules.
 - [ ] Every context switch has a bounded payload and failure path.
 - [ ] Tests or checks cover good/base/bad paths, not only the happy path.
-- [ ] The matching firmware spec is updated when the boundary becomes a stable project rule.
+- [ ] The matching domain spec is updated when the boundary becomes a stable project rule.
 

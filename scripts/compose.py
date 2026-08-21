@@ -45,17 +45,50 @@ def load_manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
 
-def render(entry: dict) -> tuple[str, list[str]]:
-    """Return (content, problems) for one manifest entry."""
-    src = REPO_ROOT / entry["from"]
-    if not src.exists():
-        return "", [f"{entry['from']} → {entry['to']}: source file is missing"]
-    text = src.read_text(encoding="utf-8")
-    # The banner goes after the H1 so the rendered doc still opens with its title.
+def strip_title(text: str) -> str:
+    """Drop a leading H1 (and the blank line after it) from a continuation part.
+
+    Continuation sources are readable on their own -- they keep their own H1 in
+    the repo -- but a composed file must not end up with two H1s.
+    """
     lines = text.split("\n")
+    if not (lines and lines[0].startswith("# ")):
+        return text
+    rest = lines[1:]
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    return "\n".join(rest)
+
+
+def render(entry: dict) -> tuple[str, list[str]]:
+    """Return (content, problems) for one manifest entry.
+
+    `from` is one path, or a list of paths concatenated in order. The list form
+    exists because a single downstream file can legitimately span layers -- the
+    generic rule belongs in principles/, the toolchain commands in domains/ --
+    and the alternative was splitting the artefact too, which would rename files
+    that downstream specs link to by name.
+    """
+    sources = entry["from"] if isinstance(entry["from"], list) else [entry["from"]]
+    parts: list[str] = []
+    for i, rel in enumerate(sources):
+        src = REPO_ROOT / rel
+        if not src.exists():
+            return "", [f"{rel} → {entry['to']}: source file is missing"]
+        text = src.read_text(encoding="utf-8")
+        parts.append(text if i == 0 else strip_title(text).lstrip("\n"))
+
+    head = parts[0]
+    banner = BANNER.format(src=", ".join(sources)).rstrip()
+    # The banner goes after the H1 so the rendered doc still opens with its title.
+    lines = head.split("\n")
     at = 1 if lines and lines[0].startswith("# ") else 0
-    banner = BANNER.format(src=entry["from"])
-    return "\n".join(lines[:at] + ["", banner.rstrip()] + lines[at:]), []
+    head = "\n".join(lines[:at] + ["", banner] + lines[at:])
+
+    body = head
+    for part in parts[1:]:
+        body = body.rstrip("\n") + "\n\n" + part
+    return body, []
 
 
 def compose(manifest: dict, check: bool) -> int:

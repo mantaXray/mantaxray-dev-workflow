@@ -11,8 +11,14 @@
     "一行都不用改，已 init 的项目也不会因为这次重组而断链。",
     "",
     "`layer` 只是给人看的分层标注；`from` 才是真正的源路径。",
-    "带 `todo` 的条目是「文件内部混了两层、还没拆」——先整文件归位，拆分是下一步，",
-    "写在这里是为了不让它变成沉默的技术债。"
+    "",
+    "`from` 可以是一个路径，也可以是一组路径（按顺序拼接成同一个产物）。多源存在的理由：",
+    "一份下游文件确实会跨层——通用规则属原则层、工具链命令属领域层、任务管理字段属绑定层——",
+    "而把产物也拆开就得给下游改文件名和链接。拼接让「源按层分」和「产物按下游习惯分」互不打架。",
+    "顺序即成文顺序：把领域层的前半段放前面、原则层插中间，可以保住原文的章节编号不变。",
+    "续篇源文件自带 H1 以便单独阅读，compose 拼接时会剥掉，产物里只留一个 H1。",
+    "",
+    "带 `todo` 的条目是「文件内部还混着层、没拆干净」，写在这里是为了不让它变成沉默的技术债。"
   ],
 
   "templates": {
@@ -21,18 +27,18 @@
       "name": "MCU Base Spec",
       "replaces": "mcu-stm32-base",
       "files": [
-        { "to": "firmware/verification.md",            "from": "principles/verification.md",            "layer": "principle", "todo": "构建命令那节属领域层，待拆到 domains/mcu/" },
-        { "to": "firmware/version-control-git.md",     "from": "principles/commit-convention.md",       "layer": "principle" },
+        { "to": "firmware/verification.md",            "from": ["principles/verification.md", "domains/mcu/verification-build.md", "principles/verification-doc-sync.md"], "layer": "principle+domain" },
+        { "to": "firmware/version-control-git.md",     "from": ["principles/commit-convention.md", "domains/mcu/commit-examples.md"], "layer": "principle+domain" },
         { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
         { "to": "guides/doc-writing-guide.md",         "from": "principles/doc-writing.md",             "layer": "principle" },
         { "to": "guides/spec-document-set.md",         "from": "principles/spec-document-set.md",       "layer": "principle" },
         { "to": "guides/firmware-reuse-guide.md",      "from": "principles/reuse-thinking.md",          "layer": "principle" },
         { "to": "guides/firmware-data-flow-guide.md",  "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
 
-        { "to": "guides/claude-codex-collaboration.md","from": "bindings/trellis/role-split.md",        "layer": "binding",   "todo": "§1 分工原则属原则层；模型名应参数化，待拆" },
+        { "to": "guides/claude-codex-collaboration.md","from": ["bindings/trellis/role-split.md", "domains/mcu/role-boundaries.md", "principles/criteria-implementation-split.md", "bindings/trellis/role-split-workflow.md"], "layer": "binding+domain+principle", "todo": "模型名（Claude / Codex）仍写死在绑定层，加第二套模型绑定时再参数化" },
         { "to": "guides/task-process.md",              "from": "bindings/trellis/task-process.md",      "layer": "binding" },
 
-        { "to": "firmware/version-control.md",         "from": "domains/mcu/version-control.md",        "layer": "mixed",     "todo": "§2 分支纪律属原则层，§1/§3 属领域层，待拆" },
+        { "to": "firmware/version-control.md",         "from": ["domains/mcu/version-control.md", "principles/branch-discipline.md", "bindings/trellis/branch-fields.md", "domains/mcu/version-control-numbering.md"], "layer": "domain+principle+binding" },
         { "to": "firmware/version-control-svn.md",     "from": "domains/mcu/version-control-svn.md",    "layer": "domain" },
         { "to": "firmware/coding-standard.md",         "from": "domains/mcu/coding-standard.md",        "layer": "domain" },
         { "to": "firmware/command-contracts.md",       "from": "domains/mcu/command-contracts.md",      "layer": "domain" },
@@ -40,7 +46,7 @@
         { "to": "firmware/freertos-task-ownership.md", "from": "domains/mcu/freertos-task-ownership.md","layer": "domain" },
         { "to": "firmware/index.md",                   "from": "domains/mcu/index.md",                  "layer": "domain" },
         { "to": "firmware/memory-placement.md",        "from": "domains/mcu/memory-placement.md",       "layer": "domain" },
-        { "to": "firmware/pitfalls.md",                "from": "domains/mcu/pitfalls.md",               "layer": "mixed",     "todo": "PIT-SYNC / PIT-DOC 属原则层，待拆" },
+        { "to": "firmware/pitfalls.md",                "from": ["domains/mcu/pitfalls.md", "principles/pitfalls-process.md"], "layer": "domain+principle" },
         { "to": "firmware/pitfalls-index.md",          "from": "domains/mcu/pitfalls-index.md",         "layer": "domain" },
         { "to": "firmware/project-context.md",         "from": "domains/mcu/project-context.md",        "layer": "domain" },
         { "to": "firmware/storage-persistence.md",     "from": "domains/mcu/storage-persistence.md",    "layer": "domain" },
@@ -48,6 +54,33 @@
         { "to": "firmware/ui-display.md",              "from": "domains/mcu/ui-display.md",             "layer": "domain" },
         { "to": "guides/debug-symptom-index.md",       "from": "domains/mcu/debug-symptom-index.md",    "layer": "domain" },
         { "to": "guides/index.md",                     "from": "domains/mcu/guides-index.md",           "layer": "domain" }
+      ]
+    },
+    "web-base": {
+      "id": "web-base",
+      "name": "Web Base Spec",
+      "files": [
+        { "to": "web/verification.md",                 "from": ["principles/verification.md", "domains/web/verification-checks.md", "principles/verification-doc-sync.md"], "layer": "principle+domain" },
+        { "to": "web/version-control-git.md",          "from": ["principles/commit-convention.md", "domains/web/commit-examples.md"], "layer": "principle+domain" },
+        { "to": "web/version-control.md",              "from": ["principles/branch-discipline.md", "bindings/trellis/branch-fields.md"], "layer": "principle+binding" },
+        { "to": "web/pitfalls.md",                     "from": ["domains/web/pitfalls.md", "principles/pitfalls-process.md"], "layer": "domain+principle" },
+
+        { "to": "guides/defect-log.md",                "from": "principles/defect-log.md",              "layer": "principle" },
+        { "to": "guides/doc-writing-guide.md",         "from": "principles/doc-writing.md",             "layer": "principle" },
+        { "to": "guides/spec-document-set.md",         "from": "principles/spec-document-set.md",       "layer": "principle" },
+        { "to": "guides/reuse-guide.md",               "from": "principles/reuse-thinking.md",          "layer": "principle" },
+        { "to": "guides/data-flow-guide.md",           "from": "principles/cross-layer-thinking.md",    "layer": "principle" },
+
+        { "to": "guides/claude-codex-collaboration.md","from": ["bindings/trellis/role-split.md", "domains/web/role-boundaries.md", "principles/criteria-implementation-split.md", "bindings/trellis/role-split-workflow.md"], "layer": "binding+domain+principle" },
+        { "to": "guides/task-process.md",              "from": "bindings/trellis/task-process.md",      "layer": "binding" },
+
+        { "to": "web/index.md",                        "from": "domains/web/index.md",                  "layer": "domain" },
+        { "to": "web/static-site.md",                  "from": "domains/web/static-site.md",            "layer": "domain" },
+        { "to": "web/styling-and-i18n.md",             "from": "domains/web/styling-and-i18n.md",       "layer": "domain" },
+        { "to": "web/assets-and-effects.md",           "from": "domains/web/assets-and-effects.md",     "layer": "domain" },
+        { "to": "web/pitfalls-index.md",               "from": "domains/web/pitfalls-index.md",         "layer": "domain" },
+        { "to": "web/project-context.md",              "from": "domains/web/project-context.md",        "layer": "domain" },
+        { "to": "guides/index.md",                     "from": "domains/web/guides-index.md",           "layer": "domain" }
       ]
     }
   }

@@ -20,6 +20,24 @@
       ]
     },
     {
+      "id": "web-base",
+      "type": "spec",
+      "name": "Web Base Spec (zero-build static sites)",
+      "description": "Spec set for zero-build static front-end projects, in two layers. Vendor-neutral process layer shared with the MCU template: criteria/implementation role split with cross-review, judgment criteria independent of the implementation, commit convention, branch discipline, defect logging, reuse and cross-layer thinking guides. Stack layer: no-build/no-CDN boundary, multi-page chrome parity, :root design tokens, one-language-at-a-time i18n, self-hosted fonts and asset discipline, decorative-canvas rules that survive file:// and prefers-reduced-motion, plus a front-end pitfalls knowledge base.",
+      "path": "specs/web-base",
+      "tags": [
+        "web",
+        "frontend",
+        "static-site",
+        "zero-build",
+        "i18n",
+        "trellis",
+        "claude",
+        "codex",
+        "pitfalls"
+      ]
+    },
+    {
       "id": "mcu-bootstrap",
       "type": "skill",
       "name": "MCU Project Bootstrap",

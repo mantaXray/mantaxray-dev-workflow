@@ -1,4 +1,4 @@
-# Firmware Reuse Guide
+# Reuse Thinking Guide
 
 > Use this guide before adding new helpers, constants, parser logic, storage code, command APIs, or duplicated module patterns.
 
